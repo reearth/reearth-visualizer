@@ -970,4 +970,205 @@ describe("PropertyItem", () => {
       screen.getByPlaceholderText("https://example.com")
     ).toBeInTheDocument();
   });
+
+  describe("transitive field visibility (terrain chain)", () => {
+    const ION_FIELDS = [
+      "Terrain Cesium Ion asset ID",
+      "Terrain Cesium Ion access token",
+      "Terrain URL"
+    ];
+
+    const buildTerrainItem = (terrain: boolean, terrainType: string) =>
+      ({
+        id: "1",
+        schemaGroup: "terrain",
+        schemaFields: [
+          { id: "terrain", type: "bool", title: "Terrain" },
+          {
+            id: "terrainType",
+            type: "string",
+            title: "Terrain type",
+            defaultValue: "reearth_terrain",
+            only: { field: "terrain", type: "bool", value: true },
+            choices: [
+              { key: "reearth_terrain", label: "Re:Earth Terrain" },
+              { key: "cesium", label: "Cesium World Terrain" },
+              { key: "cesiumion", label: "Cesium Ion" }
+            ]
+          },
+          {
+            id: "terrainCesiumIonAsset",
+            type: "string",
+            title: "Terrain Cesium Ion asset ID",
+            only: { field: "terrainType", type: "string", value: "cesiumion" }
+          },
+          {
+            id: "terrainCesiumIonAccessToken",
+            type: "string",
+            title: "Terrain Cesium Ion access token",
+            only: { field: "terrainType", type: "string", value: "cesiumion" }
+          },
+          {
+            id: "terrainCesiumIonUrl",
+            type: "string",
+            title: "Terrain URL",
+            only: { field: "terrainType", type: "string", value: "cesiumion" }
+          },
+          {
+            id: "terrainExaggeration",
+            type: "number",
+            title: "Terrain exaggeration",
+            defaultValue: 1,
+            only: { field: "terrain", type: "bool", value: true }
+          }
+        ],
+        fields: [
+          { id: "terrain", type: "bool", value: terrain },
+          { id: "terrainType", type: "string", value: terrainType },
+          {
+            id: "terrainCesiumIonAsset",
+            type: "string",
+            value: "saved-asset"
+          }
+        ],
+        representativeField: "terrain"
+      }) as unknown as Item;
+
+    test("shows Cesium Ion fields when terrain is on and type is Cesium Ion", () => {
+      render(
+        <PropertyItem
+          propertyId="testId"
+          item={buildTerrainItem(true, "cesiumion")}
+        />
+      );
+      ION_FIELDS.forEach((title) =>
+        expect(screen.getByText(title)).toBeInTheDocument()
+      );
+      expect(screen.getByText("Terrain exaggeration")).toBeInTheDocument();
+    });
+
+    test("hides Cesium Ion fields when terrain is off even if saved type is Cesium Ion", () => {
+      render(
+        <PropertyItem
+          propertyId="testId"
+          item={buildTerrainItem(false, "cesiumion")}
+        />
+      );
+      expect(screen.getByText("Terrain")).toBeInTheDocument();
+      expect(screen.queryByText("Terrain type")).not.toBeInTheDocument();
+      expect(screen.queryByText("Terrain exaggeration")).not.toBeInTheDocument();
+      ION_FIELDS.forEach((title) =>
+        expect(screen.queryByText(title)).not.toBeInTheDocument()
+      );
+    });
+
+    test("shows Cesium Ion fields again when terrain is turned back on", () => {
+      const { rerender } = render(
+        <PropertyItem
+          propertyId="testId"
+          item={buildTerrainItem(false, "cesiumion")}
+        />
+      );
+      expect(
+        screen.queryByText("Terrain Cesium Ion asset ID")
+      ).not.toBeInTheDocument();
+
+      rerender(
+        <PropertyItem
+          propertyId="testId"
+          item={buildTerrainItem(true, "cesiumion")}
+        />
+      );
+      ION_FIELDS.forEach((title) =>
+        expect(screen.getByText(title)).toBeInTheDocument()
+      );
+      expect(screen.getByDisplayValue("saved-asset")).toBeInTheDocument();
+    });
+
+    test.each(["reearth_terrain", "cesium"])(
+      "hides Cesium Ion fields when terrain is on and type is %s",
+      (type) => {
+        render(
+          <PropertyItem
+            propertyId="testId"
+            item={buildTerrainItem(true, type)}
+          />
+        );
+        expect(screen.getByText("Terrain type")).toBeInTheDocument();
+        ION_FIELDS.forEach((title) =>
+          expect(screen.queryByText(title)).not.toBeInTheDocument()
+        );
+      }
+    );
+
+    test("hides a field through a three-level dependency chain", () => {
+      const mockItem = {
+        id: "1",
+        schemaGroup: "group1",
+        schemaFields: [
+          { id: "a", type: "bool", title: "Field A" },
+          {
+            id: "b",
+            type: "bool",
+            title: "Field B",
+            only: { field: "a", value: true }
+          },
+          {
+            id: "c",
+            type: "bool",
+            title: "Field C",
+            only: { field: "b", value: true }
+          },
+          {
+            id: "d",
+            type: "string",
+            title: "Field D",
+            only: { field: "c", value: true }
+          }
+        ],
+        fields: [
+          { id: "a", type: "bool", value: false },
+          { id: "b", type: "bool", value: true },
+          { id: "c", type: "bool", value: true }
+        ],
+        representativeField: "a"
+      } as unknown as Item;
+      render(<PropertyItem propertyId="testId" item={mockItem} />);
+      expect(screen.getByText("Field A")).toBeInTheDocument();
+      ["Field B", "Field C", "Field D"].forEach((title) =>
+        expect(screen.queryByText(title)).not.toBeInTheDocument()
+      );
+    });
+
+    test("terminates on circular dependencies", () => {
+      const mockItem = {
+        id: "1",
+        schemaGroup: "group1",
+        schemaFields: [
+          { id: "plain", type: "string", title: "Plain Field" },
+          {
+            id: "x",
+            type: "bool",
+            title: "Field X",
+            only: { field: "y", value: true }
+          },
+          {
+            id: "y",
+            type: "bool",
+            title: "Field Y",
+            only: { field: "x", value: true }
+          }
+        ],
+        fields: [
+          { id: "x", type: "bool", value: true },
+          { id: "y", type: "bool", value: true }
+        ],
+        representativeField: "plain"
+      } as unknown as Item;
+      render(<PropertyItem propertyId="testId" item={mockItem} />);
+      expect(screen.getByText("Plain Field")).toBeInTheDocument();
+      expect(screen.queryByText("Field X")).not.toBeInTheDocument();
+      expect(screen.queryByText("Field Y")).not.toBeInTheDocument();
+    });
+  });
 });

@@ -43,6 +43,9 @@ const HIDDEN_SCHEMA_FIELDS: Record<string, string[]> = {
   tiles: ["tile_category"]
 };
 
+// Upper bound when following `only` dependencies, so a circular chain can't recurse forever.
+const MAX_DEPENDENCY_DEPTH = 10;
+
 const PropertyItem: FC<Props> = ({
   propertyId,
   item,
@@ -128,35 +131,43 @@ const PropertyItem: FC<Props> = ({
         .filter((g): g is ListItemProps => !!g),
     [groups, layerMode, item, t, isSystemTile]
   );
-  const schemaFields = useMemo(
-    () =>
-      selectedItem
-        ? item?.schemaFields.map((f) => {
-            const field = selectedItem?.fields.find((f2) => f2.id === f.id);
-            const condf =
-              f.only &&
-              selectedItem?.fields.find((f2) => f2.id === f.only?.field);
-            const condsf =
-              f.only && item.schemaFields.find((f2) => f2.id === f.only?.field);
-            const condv =
-              condf?.value ??
-              condf?.mergedValue ??
-              condsf?.defaultValue ??
-              (condsf?.type ? zeroValues[condsf.type] : undefined);
-            const isConstantHidden =
-              HIDDEN_SCHEMA_FIELDS[item?.schemaGroup ?? ""]?.includes(f.id) ??
-              false;
-            return {
-              schemaField: f,
-              field,
-              hidden:
-                isConstantHidden ||
-                (f.only && (!condv || condv !== f.only.value))
-            };
-          })
-        : [],
-    [item?.schemaFields, item?.schemaGroup, selectedItem]
-  );
+  const schemaFields = useMemo(() => {
+    if (!selectedItem || !item) return [];
+    const schemaFieldList = item.schemaFields;
+
+    // A field is hidden when its own `only` condition is not met, or when the
+    // field it depends on is hidden (checked through any number of levels).
+    // Past MAX_DEPENDENCY_DEPTH (e.g. a circular dependency) it counts as hidden.
+    const isConditionallyHidden = (
+      f: (typeof schemaFieldList)[number],
+      depth: number
+    ): boolean => {
+      if (!f.only) return false;
+      if (depth > MAX_DEPENDENCY_DEPTH) return true;
+
+      const condf = selectedItem.fields.find((f2) => f2.id === f.only?.field);
+      const condsf = schemaFieldList.find((f2) => f2.id === f.only?.field);
+      const condv =
+        condf?.value ??
+        condf?.mergedValue ??
+        condsf?.defaultValue ??
+        (condsf?.type ? zeroValues[condsf.type] : undefined);
+
+      if (!condv || condv !== f.only.value) return true;
+      return condsf ? isConditionallyHidden(condsf, depth + 1) : false;
+    };
+
+    return schemaFieldList.map((f) => {
+      const field = selectedItem.fields.find((f2) => f2.id === f.id);
+      const isConstantHidden =
+        HIDDEN_SCHEMA_FIELDS[item.schemaGroup ?? ""]?.includes(f.id) ?? false;
+      return {
+        schemaField: f,
+        field,
+        hidden: isConstantHidden || isConditionallyHidden(f, 0)
+      };
+    });
+  }, [item, selectedItem]);
 
  const isDragDisabled =
    groups.length > 0 && isSystemTile(groups[groups.length - 1]);
