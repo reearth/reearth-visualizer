@@ -71,6 +71,24 @@ describe("getLayerStyleValue", () => {
     expect(result).toEqual(defaultStyle.style);
   });
 
+  test("should drop items whose value is an empty string", () => {
+    const layerStyles: LayerStyle[] = [
+      {
+        id: "style5",
+        name: "Style 5",
+        value: {
+          model: { height: "", far: "", lightColor: "", scale: 1 },
+          "3dtiles": { selectedFeatureColor: "", shadows: "enabled" }
+        } as unknown as Partial<LayerAppearanceTypes>
+      }
+    ];
+    const result = getLayerStyleValue(layerStyles, "style5");
+    expect(result).toEqual({
+      model: { scale: 1 },
+      "3dtiles": { shadows: "enabled" }
+    });
+  });
+
   test("should handle undefined type parameter", () => {
     const result = getLayerStyleValue(mockLayerStyles, "style2", undefined);
     expect(result).toEqual({
