@@ -30,6 +30,7 @@ import (
 type Plugin struct {
 	common
 	sceneRepo          repo.Scene
+	projectRepo        repo.Project
 	pluginRepo         repo.Plugin
 	propertySchemaRepo repo.PropertySchema
 	propertyRepo       repo.Property
@@ -41,6 +42,7 @@ type Plugin struct {
 func NewPlugin(r *repo.Container, gr *gateway.Container) interfaces.Plugin {
 	return &Plugin{
 		sceneRepo:          r.Scene,
+		projectRepo:        r.Project,
 		pluginRepo:         r.Plugin,
 		propertySchemaRepo: r.PropertySchema,
 		propertyRepo:       r.Property,

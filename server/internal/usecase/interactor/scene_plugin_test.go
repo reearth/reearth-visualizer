@@ -11,9 +11,11 @@ import (
 	"github.com/reearth/reearth/server/internal/usecase"
 	"github.com/reearth/reearth/server/internal/usecase/gateway"
 	"github.com/reearth/reearth/server/internal/usecase/interfaces"
+	"github.com/reearth/reearth/server/internal/usecase/repo"
 	"github.com/reearth/reearth/server/pkg/id"
 	"github.com/reearth/reearth/server/pkg/plugin"
 	"github.com/reearth/reearth/server/pkg/plugin/pluginpack"
+	"github.com/reearth/reearth/server/pkg/project"
 	"github.com/reearth/reearth/server/pkg/property"
 	"github.com/reearth/reearth/server/pkg/scene"
 	"github.com/reearth/reearthx/rerror"
@@ -97,7 +99,8 @@ func TestScene_InstallPlugin(t *testing.T) {
 			ctx := context.Background()
 
 			tid := accountsID.NewWorkspaceID()
-			sc := scene.New().ID(sid).Workspace(tid).MustBuild()
+			pjr, pjid := newTestProjectRepo(tid)
+			sc := scene.New().ID(sid).Workspace(tid).Project(pjid).MustBuild()
 			for _, p := range tt.installedScenePlugins {
 				sc.Plugins().Add(p)
 			}
@@ -111,6 +114,7 @@ func TestScene_InstallPlugin(t *testing.T) {
 
 			uc := &Scene{
 				sceneRepo:      sr,
+				projectRepo:    pjr,
 				pluginRepo:     pr,
 				pluginRegistry: &mockPluginRegistry{},
 				propertyRepo:   prr,
@@ -166,7 +170,8 @@ func TestScene_InstallPlugin_ConcurrentEditDuringDownloadIsNotLost(t *testing.T)
 	otherPid := id.MustPluginID("other-plugin~1.0.0")
 
 	tid := accountsID.NewWorkspaceID()
-	sc := scene.New().ID(sid).Workspace(tid).MustBuild()
+	pjr, pjid := newTestProjectRepo(tid)
+	sc := scene.New().ID(sid).Workspace(tid).Project(pjid).MustBuild()
 	sr := memory.NewSceneWith(sc)
 	pl := plugin.New().ID(pid).MustBuild()
 	pr := memory.NewPluginWith(pl)
@@ -174,7 +179,7 @@ func TestScene_InstallPlugin_ConcurrentEditDuringDownloadIsNotLost(t *testing.T)
 
 	registry := &notifyDownloadHookRegistry{
 		onNotifyDownload: func() {
-			concurrent := scene.New().ID(sid).Workspace(tid).MustBuild()
+			concurrent := scene.New().ID(sid).Workspace(tid).Project(pjid).MustBuild()
 			assert.True(concurrent.Plugins().Add(scene.NewPlugin(otherPid, nil)))
 			assert.NoError(sr.Save(ctx, concurrent))
 		},
@@ -182,6 +187,7 @@ func TestScene_InstallPlugin_ConcurrentEditDuringDownloadIsNotLost(t *testing.T)
 
 	uc := &Scene{
 		sceneRepo:      sr,
+		projectRepo:    pjr,
 		pluginRepo:     pr,
 		pluginRegistry: registry,
 		propertyRepo:   prr,
@@ -279,7 +285,8 @@ func TestScene_UninstallPlugin(t *testing.T) {
 			prr := memory.NewPropertyWith(ppr, ppr2)
 
 			tid := accountsID.NewWorkspaceID()
-			sc := scene.New().ID(sid).Workspace(tid).MustBuild()
+			pjr, pjid := newTestProjectRepo(tid)
+			sc := scene.New().ID(sid).Workspace(tid).Project(pjid).MustBuild()
 			sc.Plugins().Add(scene.NewPlugin(pid, nil))
 			sc.Plugins().Add(scene.NewPlugin(pid4, ppr.ID().Ref()))
 			sw, _ := scene.NewWidget(id.NewWidgetID(), pid, "a", ppr2.ID(), true, false)
@@ -290,6 +297,7 @@ func TestScene_UninstallPlugin(t *testing.T) {
 
 			uc := &Scene{
 				sceneRepo:          sr,
+				projectRepo:        pjr,
 				pluginRepo:         pr,
 				propertyRepo:       prr,
 				propertySchemaRepo: psr,
@@ -417,12 +425,14 @@ func TestScene_UpgradePlugin(t *testing.T) {
 			prr := memory.NewPropertyWith(pl1p, pl2p)
 
 			tid := accountsID.NewWorkspaceID()
-			sc := scene.New().ID(sid).Workspace(tid).MustBuild()
+			pjr, pjid := newTestProjectRepo(tid)
+			sc := scene.New().ID(sid).Workspace(tid).Project(pjid).MustBuild()
 			sc.Plugins().Add(scene.NewPlugin(pid1, pl1p.ID().Ref()))
 			sr := memory.NewSceneWith(sc)
 
 			uc := &Scene{
 				sceneRepo:          sr,
+				projectRepo:        pjr,
 				pluginRepo:         pr,
 				propertyRepo:       prr,
 				propertySchemaRepo: psr,
@@ -467,4 +477,11 @@ func (g *mockPluginRegistry) FetchPluginPackage(context.Context, id.PluginID) (*
 
 func (g *mockPluginRegistry) NotifyDownload(context.Context, id.PluginID) error {
 	return nil
+}
+
+func newTestProjectRepo(ws accountsID.WorkspaceID) (repo.Project, id.ProjectID) {
+	r := memory.NewProject()
+	p := project.New().NewID().Workspace(ws).MustBuild()
+	_ = r.Save(context.Background(), p)
+	return r, p.ID()
 }

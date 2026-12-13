@@ -149,6 +149,10 @@ func (i *Plugin) upload(ctx context.Context, p *pluginpack.Package, sid id.Scene
 		oldPManifest = &oldPManifest2
 	}
 
+	if err := updateProjectUpdatedAtByID(ctx, s.Project(), i.projectRepo); err != nil {
+		return nil, nil, err
+	}
+
 	// new (oldpid == nil): upload files, save plugin and properties -> install
 	// same (oldpid.Equal(newpid)): delete old files -> upload files, save plugin and property schemas -> migrate
 	// diff (!oldpid.Equal(newpid)): upload files, save plugin and property schemas -> migrate -> delete old files

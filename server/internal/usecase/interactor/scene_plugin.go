@@ -73,7 +73,11 @@ func (i *Scene) InstallPlugin(ctx context.Context, sid id.SceneID, pid id.Plugin
 			}
 		}
 
-		return i.sceneRepo.Save(txCtx, s)
+		if err := i.sceneRepo.Save(txCtx, s); err != nil {
+			return err
+		}
+
+		return updateProjectUpdatedAtByID(txCtx, s.Project(), i.projectRepo)
 	})
 	if err != nil {
 		return nil, nil, err
@@ -138,6 +142,10 @@ func (i *Scene) UninstallPlugin(ctx context.Context, sid id.SceneID, pid id.Plug
 	}
 
 	if err := i.sceneRepo.Save(ctx, scene); err != nil {
+		return nil, err
+	}
+
+	if err := updateProjectUpdatedAtByID(ctx, scene.Project(), i.projectRepo); err != nil {
 		return nil, err
 	}
 
@@ -213,6 +221,10 @@ func (i *Scene) UpgradePlugin(ctx context.Context, sid id.SceneID, oldPluginID, 
 		return nil, err
 	}
 	if err := i.propertyRepo.RemoveAll(ctx, result.RemovedProperties); err != nil {
+		return nil, err
+	}
+
+	if err := updateProjectUpdatedAtByID(ctx, result.Scene.Project(), i.projectRepo); err != nil {
 		return nil, err
 	}
 
