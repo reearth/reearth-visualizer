@@ -34,7 +34,7 @@ const ValueTab: FC<Props> = ({
         options={valueOptions}
         onUpdate={onUpdate}
       />
-      {emptyWarning && (value ?? "") === "" && (
+      {emptyWarning && (value === undefined || value === "") && (
         <Warning>
           <Icon icon="warning" color={theme.warning.main} size="small" />
           {emptyWarning}
