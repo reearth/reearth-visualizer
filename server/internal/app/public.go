@@ -31,6 +31,10 @@ func Ping() echo.HandlerFunc {
 
 func Signup(cfg *ServerConfig) echo.HandlerFunc {
 	return func(c echo.Context) error {
+		if cfg.Config.SignupDisabled {
+			return echo.NewHTTPError(http.StatusNotFound)
+		}
+
 		var inp http1.SignupInput
 		if err := c.Bind(&inp); err != nil {
 			return &echo.HTTPError{Code: http.StatusBadRequest, Message: fmt.Errorf("failed to parse request body: %w", err)}
