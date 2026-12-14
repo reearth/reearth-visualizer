@@ -40,6 +40,11 @@ export function getAuthHeaders(): Record<string, string> {
   };
 }
 
+export function getSignupBypassHeader(): Record<string, string> {
+  const token = process.env.REEARTH_E2E_SIGNUP_BYPASS_TOKEN;
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
 /**
  * Builds a multipart/form-data body. Playwright's `multipart` option cannot
  * express a chunk of a larger file, which is what /api/split-import takes, so
