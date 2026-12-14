@@ -4,12 +4,65 @@
     "github>reearth/renovate-config"
   ],
   "rebaseWhen": "conflicted",
+  "prConcurrentLimit": 5,
+  "prHourlyLimit": 2,
   "packageRules": [
+    {
+      "description": "Go patch updates that no family rule below picks up go in one PR",
+      "matchManagers": ["gomod"],
+      "matchUpdateTypes": ["patch"],
+      "groupName": "Go patch updates",
+      "groupSlug": "gomod-patch"
+    },
+    {
+      "description": "Go minor updates that no family rule below picks up get a PR each",
+      "matchManagers": ["gomod"],
+      "matchUpdateTypes": ["minor"],
+      "groupName": "{{depName}}",
+      "groupSlug": "{{depNameSanitized}}"
+    },
     {
       "matchManagers": ["gomod"],
       "matchUpdateTypes": ["minor", "patch"],
-      "groupName": "Go dependencies",
-      "groupSlug": "gomod"
+      "matchPackageNames": ["cloud.google.com/go", "cloud.google.com/go/**", "google.golang.org/api", "google.golang.org/genproto/**"],
+      "groupName": "Google Cloud Go dependencies",
+      "groupSlug": "gomod-google-cloud"
+    },
+    {
+      "matchManagers": ["gomod"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "matchPackageNames": ["github.com/aws/**"],
+      "groupName": "AWS SDK Go dependencies",
+      "groupSlug": "gomod-aws"
+    },
+    {
+      "description": "gqlgen and gqlparser change generated code: run go generate after updating",
+      "matchManagers": ["gomod"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "matchPackageNames": ["github.com/99designs/gqlgen", "github.com/vektah/gqlparser/v2"],
+      "groupName": "GraphQL Go dependencies",
+      "groupSlug": "gomod-graphql"
+    },
+    {
+      "matchManagers": ["gomod"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "matchPackageNames": ["go.opentelemetry.io/**"],
+      "groupName": "OpenTelemetry Go dependencies",
+      "groupSlug": "gomod-otel"
+    },
+    {
+      "matchManagers": ["gomod"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "matchPackageNames": ["github.com/reearth/**"],
+      "groupName": "Re:Earth Go modules",
+      "groupSlug": "gomod-reearth"
+    },
+    {
+      "matchManagers": ["gomod"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "matchPackageNames": ["golang.org/x/**"],
+      "groupName": "golang.org/x Go dependencies",
+      "groupSlug": "gomod-golang-x"
     },
     {
       "matchManagers": ["gomod"],

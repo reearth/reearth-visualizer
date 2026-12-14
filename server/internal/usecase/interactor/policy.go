@@ -4,7 +4,9 @@ import (
 	"context"
 
 	accountsID "github.com/reearth/reearth-accounts/server/pkg/id"
+	"github.com/reearth/reearth/server/internal/usecase"
 	"github.com/reearth/reearth/server/internal/usecase/gateway"
+	"github.com/reearth/reearth/server/internal/usecase/interfaces"
 	"github.com/reearth/reearth/server/internal/usecase/repo"
 	"github.com/reearth/reearth/server/pkg/policy"
 	"github.com/reearth/reearth/server/pkg/project"
@@ -19,7 +21,11 @@ func NewPolicy(repos *repo.Container, policyChecker gateway.PolicyChecker) *Poli
 	return &Policy{repos: repos, policyChecker: policyChecker}
 }
 
-func (i *Policy) GetWorkspacePolicy(ctx context.Context, wsid accountsID.WorkspaceID) (*policy.WorkspacePolicy, error) {
+func (i *Policy) GetWorkspacePolicy(ctx context.Context, wsid accountsID.WorkspaceID, operator *usecase.Operator) (*policy.WorkspacePolicy, error) {
+	if operator == nil || operator.AcOperator == nil || !operator.IsReadableWorkspace(wsid) {
+		return nil, interfaces.ErrOperationDenied
+	}
+
 	ws, err := i.repos.Workspace.FindByID(ctx, wsid)
 	if err != nil {
 		return nil, err

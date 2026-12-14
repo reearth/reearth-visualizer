@@ -28,6 +28,8 @@ import (
 	"github.com/reearth/reearth/server/pkg/visualizer"
 	"github.com/reearth/reearthx/usecasex"
 	"github.com/spf13/afero"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 type server struct {
@@ -58,10 +60,14 @@ func (s server) GetProjectList(ctx context.Context, req *pb.GetProjectListReques
 
 	var err error
 	if req.WorkspaceId == nil {
+		u := adapter.User(ctx)
+		if u == nil {
+			return nil, status.Error(codes.Unauthenticated, "a user is required to list projects without a workspace")
+		}
 
 		res, info, err = uc.Project.FindVisibilityByUser(
 			ctx,
-			adapter.User(ctx),
+			u,
 			req.Authenticated,
 			op,
 			req.Keyword,

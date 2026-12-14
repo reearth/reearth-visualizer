@@ -102,7 +102,7 @@ func TestProject_SetArchived(t *testing.T) {
 
 func TestProject_SetPublishedAt(t *testing.T) {
 	p := &Project{}
-	p.SetPublishedAt(time.Date(1900, 1, 1, 00, 00, 1, 1, time.UTC))
+	p.SetPublishedAt(time.Date(1900, 1, 1, 00, 00, 1, 1, time.UTC), "user")
 	assert.Equal(t, time.Date(1900, 1, 1, 00, 00, 1, 1, time.UTC), p.publishedAt)
 }
 
@@ -363,4 +363,46 @@ func TestProject_SetBasicAuthPassword(t *testing.T) {
 	p := &Project{}
 	p.SetBasicAuthPassword("password")
 	assert.Equal(t, "password", p.basicAuthPassword)
+}
+
+func TestProject_SetPublishedAt_KeepsFirstPublishedAt(t *testing.T) {
+	first := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	second := time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC)
+
+	p := &Project{}
+	assert.Nil(t, p.FirstPublishedAt())
+
+	p.SetPublishedAt(first, "publisher")
+	assert.Equal(t, first, p.PublishedAt())
+	assert.Equal(t, &first, p.FirstPublishedAt())
+	assert.Equal(t, "publisher", p.FirstPublishedBy())
+
+	// A republish moves PublishedAt but keeps the first publish time.
+	p.SetPublishedAt(second, "other")
+	assert.Equal(t, second, p.PublishedAt())
+	assert.Equal(t, &first, p.FirstPublishedAt())
+	assert.Equal(t, "publisher", p.FirstPublishedBy())
+}
+
+func TestProject_SetPublishedAt_KeepsLoadedFirstPublishedAt(t *testing.T) {
+	first := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	later := time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC)
+
+	p := New().NewID().Workspace(accountsID.NewWorkspaceID()).FirstPublishedAt(&first).FirstPublishedBy("publisher").MustBuild()
+	p.SetPublishedAt(later, "other")
+	assert.Equal(t, &first, p.FirstPublishedAt())
+	assert.Equal(t, "publisher", p.FirstPublishedBy())
+}
+
+func TestProject_SetPublishedAt_DoesNotBackfillFirstPublishedAtForLegacyProject(t *testing.T) {
+	legacyPublishedAt := time.Date(2025, 6, 1, 0, 0, 0, 0, time.UTC)
+	republishedAt := time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC)
+
+	p := New().NewID().Workspace(accountsID.NewWorkspaceID()).PublishedAt(legacyPublishedAt).MustBuild()
+	assert.Nil(t, p.FirstPublishedAt())
+
+	p.SetPublishedAt(republishedAt, "other")
+	assert.Equal(t, republishedAt, p.PublishedAt())
+	assert.Nil(t, p.FirstPublishedAt(), "a republish of a project published before firstPublishedAt existed must not fabricate a first-publish time")
+	assert.Empty(t, p.FirstPublishedBy())
 }

@@ -218,7 +218,7 @@ func (r *queryResolver) WorkspacePolicyCheck(ctx context.Context, input gqlmodel
 		return nil, err
 	}
 
-	policy, err := usecases(ctx).Policy.GetWorkspacePolicy(ctx, wid)
+	policy, err := usecases(ctx).Policy.GetWorkspacePolicy(ctx, wid, getOperator(ctx))
 	if err != nil {
 		return nil, err
 	}

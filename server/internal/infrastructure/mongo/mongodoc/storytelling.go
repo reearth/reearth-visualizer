@@ -25,6 +25,8 @@ type StorytellingDocument struct {
 	Alias             string
 	Status            string
 	PublishedAt       *time.Time
+	FirstPublishedAt  *time.Time
+	FirstPublishedBy  string
 	PublicTitle       string
 	PublicDescription string
 	PublicImage       string
@@ -80,6 +82,8 @@ func NewStorytelling(s *storytelling.Story) (*StorytellingDocument, string) {
 		Alias:             s.Alias(),
 		Status:            string(s.PublishmentStatus()),
 		PublishedAt:       s.PublishedAt(),
+		FirstPublishedAt:  s.FirstPublishedAt(),
+		FirstPublishedBy:  s.FirstPublishedBy(),
 		PublicTitle:       s.PublicTitle(),
 		PublicDescription: s.PublicDescription(),
 		PublicImage:       s.PublicImage(),
@@ -195,6 +199,8 @@ func (d *StorytellingDocument) Model() (*storytelling.Story, error) {
 		Alias(d.Alias).
 		Status(storytelling.PublishmentStatus(d.Status)).
 		PublishedAt(d.PublishedAt).
+		FirstPublishedAt(d.FirstPublishedAt).
+		FirstPublishedBy(d.FirstPublishedBy).
 		PublicBasicAuth(
 			d.IsBasicAuthActive,
 			d.BasicAuthUsername,

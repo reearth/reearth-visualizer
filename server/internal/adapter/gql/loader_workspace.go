@@ -28,6 +28,10 @@ func (c *WorkspaceLoader) Fetch(ctx context.Context, ids []gqlmodel.ID) ([]*gqlm
 	}
 
 	if c.client != nil {
+		operator := getAcOperator(ctx)
+		if operator == nil {
+			return make([]*gqlmodel.Workspace, len(uids)), nil
+		}
 		stringIDs := util.Map(uids, func(u accountsID.WorkspaceID) string { return u.String() })
 		res, err := c.client.WorkspaceRepo.FindByIDs(ctx, stringIDs)
 		if err != nil {
@@ -35,7 +39,7 @@ func (c *WorkspaceLoader) Fetch(ctx context.Context, ids []gqlmodel.ID) ([]*gqlm
 		}
 		byID := make(map[string]*gqlmodel.Workspace, len(res))
 		for _, w := range res {
-			if w != nil {
+			if w != nil && operator.IsReadableWorkspace(w.ID()) {
 				byID[w.ID().String()] = gqlmodel.ToWorkspace(w)
 			}
 		}

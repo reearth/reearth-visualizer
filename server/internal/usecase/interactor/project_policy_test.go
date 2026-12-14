@@ -588,6 +588,7 @@ func TestProject_Publish_StampsUpdatedByOnPublishAndUnpublish(t *testing.T) {
 	assert.Equal(t, publisher.String(), published.UpdatedBy())
 	assert.False(t, published.UpdatedAt().IsZero())
 	assert.False(t, published.PublishedAt().IsZero())
+	assert.Equal(t, publisher.String(), published.FirstPublishedBy())
 
 	// Unpublishing is also an update: a different actor is stamped as updatedBy.
 	unpublisher := accountsID.NewUserID()
@@ -599,6 +600,7 @@ func TestProject_Publish_StampsUpdatedByOnPublishAndUnpublish(t *testing.T) {
 	assert.NoError(t, err)
 	assert.Equal(t, project.PublishmentStatusPrivate, unpublished.PublishmentStatus())
 	assert.Equal(t, unpublisher.String(), unpublished.UpdatedBy())
+	assert.Equal(t, publisher.String(), unpublished.FirstPublishedBy())
 }
 
 func TestProject_Publish_PreservesUpdatedByWhenOperatorHasNoUser(t *testing.T) {

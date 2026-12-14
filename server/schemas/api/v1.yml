@@ -23,9 +23,9 @@ tags:
   - name: Plugins
   - name: Stories
 paths:
-  /workspaces/{workspaceId}/projects:
+  /workspaces/{workspaceIdOrAlias}/projects:
     parameters:
-      - $ref: "#/components/parameters/workspaceId"
+      - $ref: "#/components/parameters/workspaceIdOrAlias"
     get:
       operationId: listProjects
       summary: List the projects of a workspace
@@ -94,9 +94,9 @@ paths:
           $ref: "#/components/responses/Error"
         "409":
           $ref: "#/components/responses/Error"
-  /workspaces/{workspaceId}/projects/import:
+  /workspaces/{workspaceIdOrAlias}/projects/import:
     parameters:
-      - $ref: "#/components/parameters/workspaceId"
+      - $ref: "#/components/parameters/workspaceIdOrAlias"
     post:
       operationId: importProject
       summary: Upload a project zip to import, one chunk per request
@@ -107,7 +107,7 @@ paths:
         one may be shorter) and send them in order, all with the same
         `file_id`. The first chunk creates the project, with `importStatus`
         `UPLOADING`, and every response returns its ID. After the last chunk
-        the import runs in the background: poll `GET /projects/{projectId}`
+        the import runs in the background: poll `GET /projects/{projectIdOrAlias}`
         until `importStatus` is `SUCCESS` or `FAILED`.
       tags: [Projects]
       requestBody:
@@ -146,9 +146,9 @@ paths:
           $ref: "#/components/responses/Error"
         "501":
           $ref: "#/components/responses/Error"
-  /workspaces/{workspaceId}/projects/import-url:
+  /workspaces/{workspaceIdOrAlias}/projects/import-url:
     parameters:
-      - $ref: "#/components/parameters/workspaceId"
+      - $ref: "#/components/parameters/workspaceIdOrAlias"
     post:
       operationId: importProjectUploadUrl
       summary: Get a URL to upload a project zip to import
@@ -157,7 +157,7 @@ paths:
         with `importStatus` `UPLOADING`, and returns a signed storage URL. PUT
         the zip to `uploadUrl` with the given `contentType` before `expiresAt`;
         the upload starts the import in the background. Poll
-        `GET /projects/{projectId}` until `importStatus` is `SUCCESS` or
+        `GET /projects/{projectIdOrAlias}` until `importStatus` is `SUCCESS` or
         `FAILED`. Servers that use chunked upload instead answer 501
         `unsupported`; use importProject there.
       tags: [Projects]
@@ -176,9 +176,10 @@ paths:
           $ref: "#/components/responses/Error"
         "501":
           $ref: "#/components/responses/Error"
-  /projects/{projectId}:
+  /projects/{projectIdOrAlias}:
     parameters:
-      - $ref: "#/components/parameters/projectId"
+      - $ref: "#/components/parameters/projectIdOrAlias"
+      - $ref: "#/components/parameters/workspace"
     get:
       operationId: getProject
       summary: Get a project
@@ -248,9 +249,10 @@ paths:
           $ref: "#/components/responses/Error"
         "409":
           $ref: "#/components/responses/Error"
-  /projects/{projectId}/restore:
+  /projects/{projectIdOrAlias}/restore:
     parameters:
-      - $ref: "#/components/parameters/projectId"
+      - $ref: "#/components/parameters/projectIdOrAlias"
+      - $ref: "#/components/parameters/workspace"
     post:
       operationId: restoreProject
       summary: Restore a project from the trash
@@ -273,9 +275,10 @@ paths:
           $ref: "#/components/responses/Error"
         "404":
           $ref: "#/components/responses/Error"
-  /projects/{projectId}/publish:
+  /projects/{projectIdOrAlias}/publish:
     parameters:
-      - $ref: "#/components/parameters/projectId"
+      - $ref: "#/components/parameters/projectIdOrAlias"
+      - $ref: "#/components/parameters/workspace"
     post:
       operationId: publishProject
       summary: Publish or unpublish a project
@@ -311,9 +314,10 @@ paths:
           $ref: "#/components/responses/Error"
         "409":
           $ref: "#/components/responses/Error"
-  /projects/{projectId}/story/publish:
+  /projects/{projectIdOrAlias}/story/publish:
     parameters:
-      - $ref: "#/components/parameters/projectId"
+      - $ref: "#/components/parameters/projectIdOrAlias"
+      - $ref: "#/components/parameters/workspace"
     post:
       operationId: publishStory
       summary: Publish or unpublish a project's story
@@ -346,9 +350,10 @@ paths:
           $ref: "#/components/responses/Error"
         "409":
           $ref: "#/components/responses/Error"
-  /projects/{projectId}/export:
+  /projects/{projectIdOrAlias}/export:
     parameters:
-      - $ref: "#/components/parameters/projectId"
+      - $ref: "#/components/parameters/projectIdOrAlias"
+      - $ref: "#/components/parameters/workspace"
     get:
       operationId: exportProject
       summary: Download a project as a zip
@@ -375,9 +380,10 @@ paths:
           $ref: "#/components/responses/Error"
         "409":
           $ref: "#/components/responses/Error"
-  /projects/{projectId}/plugins:
+  /projects/{projectIdOrAlias}/plugins:
     parameters:
-      - $ref: "#/components/parameters/projectId"
+      - $ref: "#/components/parameters/projectIdOrAlias"
+      - $ref: "#/components/parameters/workspace"
     get:
       operationId: listPlugins
       summary: List the plugins installed in a project
@@ -435,9 +441,10 @@ paths:
           $ref: "#/components/responses/Error"
         "409":
           $ref: "#/components/responses/Error"
-  /projects/{projectId}/plugins/{pluginId}:
+  /projects/{projectIdOrAlias}/plugins/{pluginId}:
     parameters:
-      - $ref: "#/components/parameters/projectId"
+      - $ref: "#/components/parameters/projectIdOrAlias"
+      - $ref: "#/components/parameters/workspace"
       - name: pluginId
         in: path
         required: true
@@ -465,16 +472,24 @@ components:
       scheme: bearer
       bearerFormat: JWT
   parameters:
-    workspaceId:
-      name: workspaceId
+    workspaceIdOrAlias:
+      name: workspaceIdOrAlias
       in: path
       required: true
+      description: Workspace ID or alias.
       schema:
         type: string
-    projectId:
-      name: projectId
+    projectIdOrAlias:
+      name: projectIdOrAlias
       in: path
       required: true
+      description: Project ID, or project alias together with the `workspace` query parameter.
+      schema:
+        type: string
+    workspace:
+      name: workspace
+      in: query
+      description: Workspace ID or alias. Required when `projectIdOrAlias` is a project alias.
       schema:
         type: string
     limit:

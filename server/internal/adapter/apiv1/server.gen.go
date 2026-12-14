@@ -356,11 +356,14 @@ type Cursor = string
 // Limit defines model for limit.
 type Limit = int
 
-// ProjectId defines model for projectId.
-type ProjectId = string
+// ProjectIdOrAlias defines model for projectIdOrAlias.
+type ProjectIdOrAlias = string
 
-// WorkspaceId defines model for workspaceId.
-type WorkspaceId = string
+// Workspace defines model for workspace.
+type Workspace = string
+
+// WorkspaceIdOrAlias defines model for workspaceIdOrAlias.
+type WorkspaceIdOrAlias = string
 
 // bearerAuthContextKey is the context key for bearerAuth security scheme
 type bearerAuthContextKey string
@@ -368,6 +371,63 @@ type bearerAuthContextKey string
 // DeleteProjectParams defines parameters for DeleteProject.
 type DeleteProjectParams struct {
 	Permanent *bool `form:"permanent,omitempty" json:"permanent,omitempty"`
+
+	// Workspace Workspace ID or alias. Required when `projectIdOrAlias` is a project alias.
+	Workspace *Workspace `form:"workspace,omitempty" json:"workspace,omitempty"`
+}
+
+// GetProjectParams defines parameters for GetProject.
+type GetProjectParams struct {
+	// Workspace Workspace ID or alias. Required when `projectIdOrAlias` is a project alias.
+	Workspace *Workspace `form:"workspace,omitempty" json:"workspace,omitempty"`
+}
+
+// UpdateProjectParams defines parameters for UpdateProject.
+type UpdateProjectParams struct {
+	// Workspace Workspace ID or alias. Required when `projectIdOrAlias` is a project alias.
+	Workspace *Workspace `form:"workspace,omitempty" json:"workspace,omitempty"`
+}
+
+// ExportProjectParams defines parameters for ExportProject.
+type ExportProjectParams struct {
+	// Workspace Workspace ID or alias. Required when `projectIdOrAlias` is a project alias.
+	Workspace *Workspace `form:"workspace,omitempty" json:"workspace,omitempty"`
+}
+
+// ListPluginsParams defines parameters for ListPlugins.
+type ListPluginsParams struct {
+	// Workspace Workspace ID or alias. Required when `projectIdOrAlias` is a project alias.
+	Workspace *Workspace `form:"workspace,omitempty" json:"workspace,omitempty"`
+}
+
+// UploadPluginParams defines parameters for UploadPlugin.
+type UploadPluginParams struct {
+	// Workspace Workspace ID or alias. Required when `projectIdOrAlias` is a project alias.
+	Workspace *Workspace `form:"workspace,omitempty" json:"workspace,omitempty"`
+}
+
+// UninstallPluginParams defines parameters for UninstallPlugin.
+type UninstallPluginParams struct {
+	// Workspace Workspace ID or alias. Required when `projectIdOrAlias` is a project alias.
+	Workspace *Workspace `form:"workspace,omitempty" json:"workspace,omitempty"`
+}
+
+// PublishProjectParams defines parameters for PublishProject.
+type PublishProjectParams struct {
+	// Workspace Workspace ID or alias. Required when `projectIdOrAlias` is a project alias.
+	Workspace *Workspace `form:"workspace,omitempty" json:"workspace,omitempty"`
+}
+
+// RestoreProjectParams defines parameters for RestoreProject.
+type RestoreProjectParams struct {
+	// Workspace Workspace ID or alias. Required when `projectIdOrAlias` is a project alias.
+	Workspace *Workspace `form:"workspace,omitempty" json:"workspace,omitempty"`
+}
+
+// PublishStoryParams defines parameters for PublishStory.
+type PublishStoryParams struct {
+	// Workspace Workspace ID or alias. Required when `projectIdOrAlias` is a project alias.
+	Workspace *Workspace `form:"workspace,omitempty" json:"workspace,omitempty"`
 }
 
 // ListProjectsParams defines parameters for ListProjects.
@@ -423,47 +483,47 @@ type ImportProjectMultipartRequestBody ImportProjectMultipartBody
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
 	// Move a project to the trash, or delete it permanently
-	// (DELETE /projects/{projectId})
-	DeleteProject(ctx echo.Context, projectId ProjectId, params DeleteProjectParams) error
+	// (DELETE /projects/{projectIdOrAlias})
+	DeleteProject(ctx echo.Context, projectIdOrAlias ProjectIdOrAlias, params DeleteProjectParams) error
 	// Get a project
-	// (GET /projects/{projectId})
-	GetProject(ctx echo.Context, projectId ProjectId) error
+	// (GET /projects/{projectIdOrAlias})
+	GetProject(ctx echo.Context, projectIdOrAlias ProjectIdOrAlias, params GetProjectParams) error
 	// Update a project
-	// (PATCH /projects/{projectId})
-	UpdateProject(ctx echo.Context, projectId ProjectId) error
+	// (PATCH /projects/{projectIdOrAlias})
+	UpdateProject(ctx echo.Context, projectIdOrAlias ProjectIdOrAlias, params UpdateProjectParams) error
 	// Download a project as a zip
-	// (GET /projects/{projectId}/export)
-	ExportProject(ctx echo.Context, projectId ProjectId) error
+	// (GET /projects/{projectIdOrAlias}/export)
+	ExportProject(ctx echo.Context, projectIdOrAlias ProjectIdOrAlias, params ExportProjectParams) error
 	// List the plugins installed in a project
-	// (GET /projects/{projectId}/plugins)
-	ListPlugins(ctx echo.Context, projectId ProjectId) error
+	// (GET /projects/{projectIdOrAlias}/plugins)
+	ListPlugins(ctx echo.Context, projectIdOrAlias ProjectIdOrAlias, params ListPluginsParams) error
 	// Upload a plugin and install it in a project
-	// (POST /projects/{projectId}/plugins)
-	UploadPlugin(ctx echo.Context, projectId ProjectId) error
+	// (POST /projects/{projectIdOrAlias}/plugins)
+	UploadPlugin(ctx echo.Context, projectIdOrAlias ProjectIdOrAlias, params UploadPluginParams) error
 	// Uninstall a plugin from a project
-	// (DELETE /projects/{projectId}/plugins/{pluginId})
-	UninstallPlugin(ctx echo.Context, projectId ProjectId, pluginId string) error
+	// (DELETE /projects/{projectIdOrAlias}/plugins/{pluginId})
+	UninstallPlugin(ctx echo.Context, projectIdOrAlias ProjectIdOrAlias, pluginId string, params UninstallPluginParams) error
 	// Publish or unpublish a project
-	// (POST /projects/{projectId}/publish)
-	PublishProject(ctx echo.Context, projectId ProjectId) error
+	// (POST /projects/{projectIdOrAlias}/publish)
+	PublishProject(ctx echo.Context, projectIdOrAlias ProjectIdOrAlias, params PublishProjectParams) error
 	// Restore a project from the trash
-	// (POST /projects/{projectId}/restore)
-	RestoreProject(ctx echo.Context, projectId ProjectId) error
+	// (POST /projects/{projectIdOrAlias}/restore)
+	RestoreProject(ctx echo.Context, projectIdOrAlias ProjectIdOrAlias, params RestoreProjectParams) error
 	// Publish or unpublish a project's story
-	// (POST /projects/{projectId}/story/publish)
-	PublishStory(ctx echo.Context, projectId ProjectId) error
+	// (POST /projects/{projectIdOrAlias}/story/publish)
+	PublishStory(ctx echo.Context, projectIdOrAlias ProjectIdOrAlias, params PublishStoryParams) error
 	// List the projects of a workspace
-	// (GET /workspaces/{workspaceId}/projects)
-	ListProjects(ctx echo.Context, workspaceId WorkspaceId, params ListProjectsParams) error
+	// (GET /workspaces/{workspaceIdOrAlias}/projects)
+	ListProjects(ctx echo.Context, workspaceIdOrAlias WorkspaceIdOrAlias, params ListProjectsParams) error
 	// Create a project
-	// (POST /workspaces/{workspaceId}/projects)
-	CreateProject(ctx echo.Context, workspaceId WorkspaceId) error
+	// (POST /workspaces/{workspaceIdOrAlias}/projects)
+	CreateProject(ctx echo.Context, workspaceIdOrAlias WorkspaceIdOrAlias) error
 	// Upload a project zip to import, one chunk per request
-	// (POST /workspaces/{workspaceId}/projects/import)
-	ImportProject(ctx echo.Context, workspaceId WorkspaceId) error
+	// (POST /workspaces/{workspaceIdOrAlias}/projects/import)
+	ImportProject(ctx echo.Context, workspaceIdOrAlias WorkspaceIdOrAlias) error
 	// Get a URL to upload a project zip to import
-	// (POST /workspaces/{workspaceId}/projects/import-url)
-	ImportProjectUploadUrl(ctx echo.Context, workspaceId WorkspaceId) error
+	// (POST /workspaces/{workspaceIdOrAlias}/projects/import-url)
+	ImportProjectUploadUrl(ctx echo.Context, workspaceIdOrAlias WorkspaceIdOrAlias) error
 }
 
 // ServerInterfaceWrapper converts echo contexts to parameters.
@@ -474,12 +534,12 @@ type ServerInterfaceWrapper struct {
 // DeleteProject converts echo context to params.
 func (w *ServerInterfaceWrapper) DeleteProject(ctx echo.Context) error {
 	var err error
-	// ------------- Path parameter "projectId" -------------
-	var projectId ProjectId
+	// ------------- Path parameter "projectIdOrAlias" -------------
+	var projectIdOrAlias ProjectIdOrAlias
 
-	err = runtime.BindStyledParameterWithOptions("simple", "projectId", ctx.Param("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	err = runtime.BindStyledParameterWithOptions("simple", "projectIdOrAlias", ctx.Param("projectIdOrAlias"), &projectIdOrAlias, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
 	if err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter projectId: %s", err))
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter projectIdOrAlias: %s", err))
 	}
 
 	ctx.Set(string(BearerAuthScopes), []string{})
@@ -493,110 +553,162 @@ func (w *ServerInterfaceWrapper) DeleteProject(ctx echo.Context) error {
 		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter permanent: %s", err))
 	}
 
+	// ------------- Optional query parameter "workspace" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "workspace", ctx.QueryParams(), &params.Workspace, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter workspace: %s", err))
+	}
+
 	// Invoke the callback with all the unmarshaled arguments
-	err = w.Handler.DeleteProject(ctx, projectId, params)
+	err = w.Handler.DeleteProject(ctx, projectIdOrAlias, params)
 	return err
 }
 
 // GetProject converts echo context to params.
 func (w *ServerInterfaceWrapper) GetProject(ctx echo.Context) error {
 	var err error
-	// ------------- Path parameter "projectId" -------------
-	var projectId ProjectId
+	// ------------- Path parameter "projectIdOrAlias" -------------
+	var projectIdOrAlias ProjectIdOrAlias
 
-	err = runtime.BindStyledParameterWithOptions("simple", "projectId", ctx.Param("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	err = runtime.BindStyledParameterWithOptions("simple", "projectIdOrAlias", ctx.Param("projectIdOrAlias"), &projectIdOrAlias, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
 	if err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter projectId: %s", err))
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter projectIdOrAlias: %s", err))
 	}
 
 	ctx.Set(string(BearerAuthScopes), []string{})
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetProjectParams
+	// ------------- Optional query parameter "workspace" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "workspace", ctx.QueryParams(), &params.Workspace, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter workspace: %s", err))
+	}
+
 	// Invoke the callback with all the unmarshaled arguments
-	err = w.Handler.GetProject(ctx, projectId)
+	err = w.Handler.GetProject(ctx, projectIdOrAlias, params)
 	return err
 }
 
 // UpdateProject converts echo context to params.
 func (w *ServerInterfaceWrapper) UpdateProject(ctx echo.Context) error {
 	var err error
-	// ------------- Path parameter "projectId" -------------
-	var projectId ProjectId
+	// ------------- Path parameter "projectIdOrAlias" -------------
+	var projectIdOrAlias ProjectIdOrAlias
 
-	err = runtime.BindStyledParameterWithOptions("simple", "projectId", ctx.Param("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	err = runtime.BindStyledParameterWithOptions("simple", "projectIdOrAlias", ctx.Param("projectIdOrAlias"), &projectIdOrAlias, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
 	if err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter projectId: %s", err))
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter projectIdOrAlias: %s", err))
 	}
 
 	ctx.Set(string(BearerAuthScopes), []string{})
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdateProjectParams
+	// ------------- Optional query parameter "workspace" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "workspace", ctx.QueryParams(), &params.Workspace, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter workspace: %s", err))
+	}
+
 	// Invoke the callback with all the unmarshaled arguments
-	err = w.Handler.UpdateProject(ctx, projectId)
+	err = w.Handler.UpdateProject(ctx, projectIdOrAlias, params)
 	return err
 }
 
 // ExportProject converts echo context to params.
 func (w *ServerInterfaceWrapper) ExportProject(ctx echo.Context) error {
 	var err error
-	// ------------- Path parameter "projectId" -------------
-	var projectId ProjectId
+	// ------------- Path parameter "projectIdOrAlias" -------------
+	var projectIdOrAlias ProjectIdOrAlias
 
-	err = runtime.BindStyledParameterWithOptions("simple", "projectId", ctx.Param("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	err = runtime.BindStyledParameterWithOptions("simple", "projectIdOrAlias", ctx.Param("projectIdOrAlias"), &projectIdOrAlias, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
 	if err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter projectId: %s", err))
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter projectIdOrAlias: %s", err))
 	}
 
 	ctx.Set(string(BearerAuthScopes), []string{})
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ExportProjectParams
+	// ------------- Optional query parameter "workspace" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "workspace", ctx.QueryParams(), &params.Workspace, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter workspace: %s", err))
+	}
+
 	// Invoke the callback with all the unmarshaled arguments
-	err = w.Handler.ExportProject(ctx, projectId)
+	err = w.Handler.ExportProject(ctx, projectIdOrAlias, params)
 	return err
 }
 
 // ListPlugins converts echo context to params.
 func (w *ServerInterfaceWrapper) ListPlugins(ctx echo.Context) error {
 	var err error
-	// ------------- Path parameter "projectId" -------------
-	var projectId ProjectId
+	// ------------- Path parameter "projectIdOrAlias" -------------
+	var projectIdOrAlias ProjectIdOrAlias
 
-	err = runtime.BindStyledParameterWithOptions("simple", "projectId", ctx.Param("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	err = runtime.BindStyledParameterWithOptions("simple", "projectIdOrAlias", ctx.Param("projectIdOrAlias"), &projectIdOrAlias, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
 	if err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter projectId: %s", err))
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter projectIdOrAlias: %s", err))
 	}
 
 	ctx.Set(string(BearerAuthScopes), []string{})
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListPluginsParams
+	// ------------- Optional query parameter "workspace" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "workspace", ctx.QueryParams(), &params.Workspace, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter workspace: %s", err))
+	}
+
 	// Invoke the callback with all the unmarshaled arguments
-	err = w.Handler.ListPlugins(ctx, projectId)
+	err = w.Handler.ListPlugins(ctx, projectIdOrAlias, params)
 	return err
 }
 
 // UploadPlugin converts echo context to params.
 func (w *ServerInterfaceWrapper) UploadPlugin(ctx echo.Context) error {
 	var err error
-	// ------------- Path parameter "projectId" -------------
-	var projectId ProjectId
+	// ------------- Path parameter "projectIdOrAlias" -------------
+	var projectIdOrAlias ProjectIdOrAlias
 
-	err = runtime.BindStyledParameterWithOptions("simple", "projectId", ctx.Param("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	err = runtime.BindStyledParameterWithOptions("simple", "projectIdOrAlias", ctx.Param("projectIdOrAlias"), &projectIdOrAlias, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
 	if err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter projectId: %s", err))
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter projectIdOrAlias: %s", err))
 	}
 
 	ctx.Set(string(BearerAuthScopes), []string{})
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UploadPluginParams
+	// ------------- Optional query parameter "workspace" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "workspace", ctx.QueryParams(), &params.Workspace, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter workspace: %s", err))
+	}
+
 	// Invoke the callback with all the unmarshaled arguments
-	err = w.Handler.UploadPlugin(ctx, projectId)
+	err = w.Handler.UploadPlugin(ctx, projectIdOrAlias, params)
 	return err
 }
 
 // UninstallPlugin converts echo context to params.
 func (w *ServerInterfaceWrapper) UninstallPlugin(ctx echo.Context) error {
 	var err error
-	// ------------- Path parameter "projectId" -------------
-	var projectId ProjectId
+	// ------------- Path parameter "projectIdOrAlias" -------------
+	var projectIdOrAlias ProjectIdOrAlias
 
-	err = runtime.BindStyledParameterWithOptions("simple", "projectId", ctx.Param("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	err = runtime.BindStyledParameterWithOptions("simple", "projectIdOrAlias", ctx.Param("projectIdOrAlias"), &projectIdOrAlias, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
 	if err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter projectId: %s", err))
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter projectIdOrAlias: %s", err))
 	}
 
 	// ------------- Path parameter "pluginId" -------------
@@ -609,74 +721,110 @@ func (w *ServerInterfaceWrapper) UninstallPlugin(ctx echo.Context) error {
 
 	ctx.Set(string(BearerAuthScopes), []string{})
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UninstallPluginParams
+	// ------------- Optional query parameter "workspace" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "workspace", ctx.QueryParams(), &params.Workspace, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter workspace: %s", err))
+	}
+
 	// Invoke the callback with all the unmarshaled arguments
-	err = w.Handler.UninstallPlugin(ctx, projectId, pluginId)
+	err = w.Handler.UninstallPlugin(ctx, projectIdOrAlias, pluginId, params)
 	return err
 }
 
 // PublishProject converts echo context to params.
 func (w *ServerInterfaceWrapper) PublishProject(ctx echo.Context) error {
 	var err error
-	// ------------- Path parameter "projectId" -------------
-	var projectId ProjectId
+	// ------------- Path parameter "projectIdOrAlias" -------------
+	var projectIdOrAlias ProjectIdOrAlias
 
-	err = runtime.BindStyledParameterWithOptions("simple", "projectId", ctx.Param("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	err = runtime.BindStyledParameterWithOptions("simple", "projectIdOrAlias", ctx.Param("projectIdOrAlias"), &projectIdOrAlias, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
 	if err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter projectId: %s", err))
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter projectIdOrAlias: %s", err))
 	}
 
 	ctx.Set(string(BearerAuthScopes), []string{})
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params PublishProjectParams
+	// ------------- Optional query parameter "workspace" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "workspace", ctx.QueryParams(), &params.Workspace, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter workspace: %s", err))
+	}
+
 	// Invoke the callback with all the unmarshaled arguments
-	err = w.Handler.PublishProject(ctx, projectId)
+	err = w.Handler.PublishProject(ctx, projectIdOrAlias, params)
 	return err
 }
 
 // RestoreProject converts echo context to params.
 func (w *ServerInterfaceWrapper) RestoreProject(ctx echo.Context) error {
 	var err error
-	// ------------- Path parameter "projectId" -------------
-	var projectId ProjectId
+	// ------------- Path parameter "projectIdOrAlias" -------------
+	var projectIdOrAlias ProjectIdOrAlias
 
-	err = runtime.BindStyledParameterWithOptions("simple", "projectId", ctx.Param("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	err = runtime.BindStyledParameterWithOptions("simple", "projectIdOrAlias", ctx.Param("projectIdOrAlias"), &projectIdOrAlias, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
 	if err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter projectId: %s", err))
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter projectIdOrAlias: %s", err))
 	}
 
 	ctx.Set(string(BearerAuthScopes), []string{})
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RestoreProjectParams
+	// ------------- Optional query parameter "workspace" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "workspace", ctx.QueryParams(), &params.Workspace, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter workspace: %s", err))
+	}
+
 	// Invoke the callback with all the unmarshaled arguments
-	err = w.Handler.RestoreProject(ctx, projectId)
+	err = w.Handler.RestoreProject(ctx, projectIdOrAlias, params)
 	return err
 }
 
 // PublishStory converts echo context to params.
 func (w *ServerInterfaceWrapper) PublishStory(ctx echo.Context) error {
 	var err error
-	// ------------- Path parameter "projectId" -------------
-	var projectId ProjectId
+	// ------------- Path parameter "projectIdOrAlias" -------------
+	var projectIdOrAlias ProjectIdOrAlias
 
-	err = runtime.BindStyledParameterWithOptions("simple", "projectId", ctx.Param("projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	err = runtime.BindStyledParameterWithOptions("simple", "projectIdOrAlias", ctx.Param("projectIdOrAlias"), &projectIdOrAlias, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
 	if err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter projectId: %s", err))
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter projectIdOrAlias: %s", err))
 	}
 
 	ctx.Set(string(BearerAuthScopes), []string{})
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params PublishStoryParams
+	// ------------- Optional query parameter "workspace" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "workspace", ctx.QueryParams(), &params.Workspace, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter workspace: %s", err))
+	}
+
 	// Invoke the callback with all the unmarshaled arguments
-	err = w.Handler.PublishStory(ctx, projectId)
+	err = w.Handler.PublishStory(ctx, projectIdOrAlias, params)
 	return err
 }
 
 // ListProjects converts echo context to params.
 func (w *ServerInterfaceWrapper) ListProjects(ctx echo.Context) error {
 	var err error
-	// ------------- Path parameter "workspaceId" -------------
-	var workspaceId WorkspaceId
+	// ------------- Path parameter "workspaceIdOrAlias" -------------
+	var workspaceIdOrAlias WorkspaceIdOrAlias
 
-	err = runtime.BindStyledParameterWithOptions("simple", "workspaceId", ctx.Param("workspaceId"), &workspaceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	err = runtime.BindStyledParameterWithOptions("simple", "workspaceIdOrAlias", ctx.Param("workspaceIdOrAlias"), &workspaceIdOrAlias, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
 	if err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter workspaceId: %s", err))
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter workspaceIdOrAlias: %s", err))
 	}
 
 	ctx.Set(string(BearerAuthScopes), []string{})
@@ -726,61 +874,61 @@ func (w *ServerInterfaceWrapper) ListProjects(ctx echo.Context) error {
 	}
 
 	// Invoke the callback with all the unmarshaled arguments
-	err = w.Handler.ListProjects(ctx, workspaceId, params)
+	err = w.Handler.ListProjects(ctx, workspaceIdOrAlias, params)
 	return err
 }
 
 // CreateProject converts echo context to params.
 func (w *ServerInterfaceWrapper) CreateProject(ctx echo.Context) error {
 	var err error
-	// ------------- Path parameter "workspaceId" -------------
-	var workspaceId WorkspaceId
+	// ------------- Path parameter "workspaceIdOrAlias" -------------
+	var workspaceIdOrAlias WorkspaceIdOrAlias
 
-	err = runtime.BindStyledParameterWithOptions("simple", "workspaceId", ctx.Param("workspaceId"), &workspaceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	err = runtime.BindStyledParameterWithOptions("simple", "workspaceIdOrAlias", ctx.Param("workspaceIdOrAlias"), &workspaceIdOrAlias, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
 	if err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter workspaceId: %s", err))
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter workspaceIdOrAlias: %s", err))
 	}
 
 	ctx.Set(string(BearerAuthScopes), []string{})
 
 	// Invoke the callback with all the unmarshaled arguments
-	err = w.Handler.CreateProject(ctx, workspaceId)
+	err = w.Handler.CreateProject(ctx, workspaceIdOrAlias)
 	return err
 }
 
 // ImportProject converts echo context to params.
 func (w *ServerInterfaceWrapper) ImportProject(ctx echo.Context) error {
 	var err error
-	// ------------- Path parameter "workspaceId" -------------
-	var workspaceId WorkspaceId
+	// ------------- Path parameter "workspaceIdOrAlias" -------------
+	var workspaceIdOrAlias WorkspaceIdOrAlias
 
-	err = runtime.BindStyledParameterWithOptions("simple", "workspaceId", ctx.Param("workspaceId"), &workspaceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	err = runtime.BindStyledParameterWithOptions("simple", "workspaceIdOrAlias", ctx.Param("workspaceIdOrAlias"), &workspaceIdOrAlias, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
 	if err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter workspaceId: %s", err))
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter workspaceIdOrAlias: %s", err))
 	}
 
 	ctx.Set(string(BearerAuthScopes), []string{})
 
 	// Invoke the callback with all the unmarshaled arguments
-	err = w.Handler.ImportProject(ctx, workspaceId)
+	err = w.Handler.ImportProject(ctx, workspaceIdOrAlias)
 	return err
 }
 
 // ImportProjectUploadUrl converts echo context to params.
 func (w *ServerInterfaceWrapper) ImportProjectUploadUrl(ctx echo.Context) error {
 	var err error
-	// ------------- Path parameter "workspaceId" -------------
-	var workspaceId WorkspaceId
+	// ------------- Path parameter "workspaceIdOrAlias" -------------
+	var workspaceIdOrAlias WorkspaceIdOrAlias
 
-	err = runtime.BindStyledParameterWithOptions("simple", "workspaceId", ctx.Param("workspaceId"), &workspaceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	err = runtime.BindStyledParameterWithOptions("simple", "workspaceIdOrAlias", ctx.Param("workspaceIdOrAlias"), &workspaceIdOrAlias, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
 	if err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter workspaceId: %s", err))
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter workspaceIdOrAlias: %s", err))
 	}
 
 	ctx.Set(string(BearerAuthScopes), []string{})
 
 	// Invoke the callback with all the unmarshaled arguments
-	err = w.Handler.ImportProjectUploadUrl(ctx, workspaceId)
+	err = w.Handler.ImportProjectUploadUrl(ctx, workspaceIdOrAlias)
 	return err
 }
 
@@ -831,28 +979,28 @@ func RegisterHandlersWithOptions(router EchoRouter, si ServerInterface, options 
 		Handler: si,
 	}
 
-	router.DELETE(options.BaseURL+"/projects/:projectId", wrapper.DeleteProject, options.OperationMiddlewares["deleteProject"]...)
-	router.GET(options.BaseURL+"/projects/:projectId", wrapper.GetProject, options.OperationMiddlewares["getProject"]...)
-	router.PATCH(options.BaseURL+"/projects/:projectId", wrapper.UpdateProject, options.OperationMiddlewares["updateProject"]...)
-	router.GET(options.BaseURL+"/projects/:projectId/export", wrapper.ExportProject, options.OperationMiddlewares["exportProject"]...)
-	router.GET(options.BaseURL+"/projects/:projectId/plugins", wrapper.ListPlugins, options.OperationMiddlewares["listPlugins"]...)
-	router.POST(options.BaseURL+"/projects/:projectId/plugins", wrapper.UploadPlugin, options.OperationMiddlewares["uploadPlugin"]...)
-	router.DELETE(options.BaseURL+"/projects/:projectId/plugins/:pluginId", wrapper.UninstallPlugin, options.OperationMiddlewares["uninstallPlugin"]...)
-	router.POST(options.BaseURL+"/projects/:projectId/publish", wrapper.PublishProject, options.OperationMiddlewares["publishProject"]...)
-	router.POST(options.BaseURL+"/projects/:projectId/restore", wrapper.RestoreProject, options.OperationMiddlewares["restoreProject"]...)
-	router.POST(options.BaseURL+"/projects/:projectId/story/publish", wrapper.PublishStory, options.OperationMiddlewares["publishStory"]...)
-	router.GET(options.BaseURL+"/workspaces/:workspaceId/projects", wrapper.ListProjects, options.OperationMiddlewares["listProjects"]...)
-	router.POST(options.BaseURL+"/workspaces/:workspaceId/projects", wrapper.CreateProject, options.OperationMiddlewares["createProject"]...)
-	router.POST(options.BaseURL+"/workspaces/:workspaceId/projects/import", wrapper.ImportProject, options.OperationMiddlewares["importProject"]...)
-	router.POST(options.BaseURL+"/workspaces/:workspaceId/projects/import-url", wrapper.ImportProjectUploadUrl, options.OperationMiddlewares["importProjectUploadUrl"]...)
+	router.DELETE(options.BaseURL+"/projects/:projectIdOrAlias", wrapper.DeleteProject, options.OperationMiddlewares["deleteProject"]...)
+	router.GET(options.BaseURL+"/projects/:projectIdOrAlias", wrapper.GetProject, options.OperationMiddlewares["getProject"]...)
+	router.PATCH(options.BaseURL+"/projects/:projectIdOrAlias", wrapper.UpdateProject, options.OperationMiddlewares["updateProject"]...)
+	router.GET(options.BaseURL+"/projects/:projectIdOrAlias/export", wrapper.ExportProject, options.OperationMiddlewares["exportProject"]...)
+	router.GET(options.BaseURL+"/projects/:projectIdOrAlias/plugins", wrapper.ListPlugins, options.OperationMiddlewares["listPlugins"]...)
+	router.POST(options.BaseURL+"/projects/:projectIdOrAlias/plugins", wrapper.UploadPlugin, options.OperationMiddlewares["uploadPlugin"]...)
+	router.DELETE(options.BaseURL+"/projects/:projectIdOrAlias/plugins/:pluginId", wrapper.UninstallPlugin, options.OperationMiddlewares["uninstallPlugin"]...)
+	router.POST(options.BaseURL+"/projects/:projectIdOrAlias/publish", wrapper.PublishProject, options.OperationMiddlewares["publishProject"]...)
+	router.POST(options.BaseURL+"/projects/:projectIdOrAlias/restore", wrapper.RestoreProject, options.OperationMiddlewares["restoreProject"]...)
+	router.POST(options.BaseURL+"/projects/:projectIdOrAlias/story/publish", wrapper.PublishStory, options.OperationMiddlewares["publishStory"]...)
+	router.GET(options.BaseURL+"/workspaces/:workspaceIdOrAlias/projects", wrapper.ListProjects, options.OperationMiddlewares["listProjects"]...)
+	router.POST(options.BaseURL+"/workspaces/:workspaceIdOrAlias/projects", wrapper.CreateProject, options.OperationMiddlewares["createProject"]...)
+	router.POST(options.BaseURL+"/workspaces/:workspaceIdOrAlias/projects/import", wrapper.ImportProject, options.OperationMiddlewares["importProject"]...)
+	router.POST(options.BaseURL+"/workspaces/:workspaceIdOrAlias/projects/import-url", wrapper.ImportProjectUploadUrl, options.OperationMiddlewares["importProjectUploadUrl"]...)
 
 }
 
 type ErrorJSONResponse Error
 
 type DeleteProjectRequestObject struct {
-	ProjectId ProjectId `json:"projectId"`
-	Params    DeleteProjectParams
+	ProjectIdOrAlias ProjectIdOrAlias `json:"projectIdOrAlias"`
+	Params           DeleteProjectParams
 }
 
 type DeleteProjectResponseObject interface {
@@ -938,7 +1086,8 @@ func (response DeleteProject409JSONResponse) VisitDeleteProjectResponse(w http.R
 }
 
 type GetProjectRequestObject struct {
-	ProjectId ProjectId `json:"projectId"`
+	ProjectIdOrAlias ProjectIdOrAlias `json:"projectIdOrAlias"`
+	Params           GetProjectParams
 }
 
 type GetProjectResponseObject interface {
@@ -1002,8 +1151,9 @@ func (response GetProject404JSONResponse) VisitGetProjectResponse(w http.Respons
 }
 
 type UpdateProjectRequestObject struct {
-	ProjectId ProjectId `json:"projectId"`
-	Body      *UpdateProjectJSONRequestBody
+	ProjectIdOrAlias ProjectIdOrAlias `json:"projectIdOrAlias"`
+	Params           UpdateProjectParams
+	Body             *UpdateProjectJSONRequestBody
 }
 
 type UpdateProjectResponseObject interface {
@@ -1081,7 +1231,8 @@ func (response UpdateProject404JSONResponse) VisitUpdateProjectResponse(w http.R
 }
 
 type ExportProjectRequestObject struct {
-	ProjectId ProjectId `json:"projectId"`
+	ProjectIdOrAlias ProjectIdOrAlias `json:"projectIdOrAlias"`
+	Params           ExportProjectParams
 }
 
 type ExportProjectResponseObject interface {
@@ -1179,7 +1330,8 @@ func (response ExportProject409JSONResponse) VisitExportProjectResponse(w http.R
 }
 
 type ListPluginsRequestObject struct {
-	ProjectId ProjectId `json:"projectId"`
+	ProjectIdOrAlias ProjectIdOrAlias `json:"projectIdOrAlias"`
+	Params           ListPluginsParams
 }
 
 type ListPluginsResponseObject interface {
@@ -1243,9 +1395,10 @@ func (response ListPlugins404JSONResponse) VisitListPluginsResponse(w http.Respo
 }
 
 type UploadPluginRequestObject struct {
-	ProjectId ProjectId `json:"projectId"`
-	JSONBody  *UploadPluginJSONRequestBody
-	Body      io.Reader
+	ProjectIdOrAlias ProjectIdOrAlias `json:"projectIdOrAlias"`
+	Params           UploadPluginParams
+	JSONBody         *UploadPluginJSONRequestBody
+	Body             io.Reader
 }
 
 type UploadPluginResponseObject interface {
@@ -1337,8 +1490,9 @@ func (response UploadPlugin409JSONResponse) VisitUploadPluginResponse(w http.Res
 }
 
 type UninstallPluginRequestObject struct {
-	ProjectId ProjectId `json:"projectId"`
-	PluginId  string    `json:"pluginId"`
+	ProjectIdOrAlias ProjectIdOrAlias `json:"projectIdOrAlias"`
+	PluginId         string           `json:"pluginId"`
+	Params           UninstallPluginParams
 }
 
 type UninstallPluginResponseObject interface {
@@ -1410,8 +1564,9 @@ func (response UninstallPlugin404JSONResponse) VisitUninstallPluginResponse(w ht
 }
 
 type PublishProjectRequestObject struct {
-	ProjectId ProjectId `json:"projectId"`
-	Body      *PublishProjectJSONRequestBody
+	ProjectIdOrAlias ProjectIdOrAlias `json:"projectIdOrAlias"`
+	Params           PublishProjectParams
+	Body             *PublishProjectJSONRequestBody
 }
 
 type PublishProjectResponseObject interface {
@@ -1503,7 +1658,8 @@ func (response PublishProject409JSONResponse) VisitPublishProjectResponse(w http
 }
 
 type RestoreProjectRequestObject struct {
-	ProjectId ProjectId `json:"projectId"`
+	ProjectIdOrAlias ProjectIdOrAlias `json:"projectIdOrAlias"`
+	Params           RestoreProjectParams
 }
 
 type RestoreProjectResponseObject interface {
@@ -1581,8 +1737,9 @@ func (response RestoreProject404JSONResponse) VisitRestoreProjectResponse(w http
 }
 
 type PublishStoryRequestObject struct {
-	ProjectId ProjectId `json:"projectId"`
-	Body      *PublishStoryJSONRequestBody
+	ProjectIdOrAlias ProjectIdOrAlias `json:"projectIdOrAlias"`
+	Params           PublishStoryParams
+	Body             *PublishStoryJSONRequestBody
 }
 
 type PublishStoryResponseObject interface {
@@ -1674,8 +1831,8 @@ func (response PublishStory409JSONResponse) VisitPublishStoryResponse(w http.Res
 }
 
 type ListProjectsRequestObject struct {
-	WorkspaceId WorkspaceId `json:"workspaceId"`
-	Params      ListProjectsParams
+	WorkspaceIdOrAlias WorkspaceIdOrAlias `json:"workspaceIdOrAlias"`
+	Params             ListProjectsParams
 }
 
 type ListProjectsResponseObject interface {
@@ -1725,8 +1882,8 @@ func (response ListProjects401JSONResponse) VisitListProjectsResponse(w http.Res
 }
 
 type CreateProjectRequestObject struct {
-	WorkspaceId WorkspaceId `json:"workspaceId"`
-	Body        *CreateProjectJSONRequestBody
+	WorkspaceIdOrAlias WorkspaceIdOrAlias `json:"workspaceIdOrAlias"`
+	Body               *CreateProjectJSONRequestBody
 }
 
 type CreateProjectResponseObject interface {
@@ -1804,8 +1961,8 @@ func (response CreateProject409JSONResponse) VisitCreateProjectResponse(w http.R
 }
 
 type ImportProjectRequestObject struct {
-	WorkspaceId WorkspaceId `json:"workspaceId"`
-	Body        *multipart.Reader
+	WorkspaceIdOrAlias WorkspaceIdOrAlias `json:"workspaceIdOrAlias"`
+	Body               *multipart.Reader
 }
 
 type ImportProjectResponseObject interface {
@@ -1897,7 +2054,7 @@ func (response ImportProject501JSONResponse) VisitImportProjectResponse(w http.R
 }
 
 type ImportProjectUploadUrlRequestObject struct {
-	WorkspaceId WorkspaceId `json:"workspaceId"`
+	WorkspaceIdOrAlias WorkspaceIdOrAlias `json:"workspaceIdOrAlias"`
 }
 
 type ImportProjectUploadUrlResponseObject interface {
@@ -1977,46 +2134,46 @@ func (response ImportProjectUploadUrl501JSONResponse) VisitImportProjectUploadUr
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 	// Move a project to the trash, or delete it permanently
-	// (DELETE /projects/{projectId})
+	// (DELETE /projects/{projectIdOrAlias})
 	DeleteProject(ctx context.Context, request DeleteProjectRequestObject) (DeleteProjectResponseObject, error)
 	// Get a project
-	// (GET /projects/{projectId})
+	// (GET /projects/{projectIdOrAlias})
 	GetProject(ctx context.Context, request GetProjectRequestObject) (GetProjectResponseObject, error)
 	// Update a project
-	// (PATCH /projects/{projectId})
+	// (PATCH /projects/{projectIdOrAlias})
 	UpdateProject(ctx context.Context, request UpdateProjectRequestObject) (UpdateProjectResponseObject, error)
 	// Download a project as a zip
-	// (GET /projects/{projectId}/export)
+	// (GET /projects/{projectIdOrAlias}/export)
 	ExportProject(ctx context.Context, request ExportProjectRequestObject) (ExportProjectResponseObject, error)
 	// List the plugins installed in a project
-	// (GET /projects/{projectId}/plugins)
+	// (GET /projects/{projectIdOrAlias}/plugins)
 	ListPlugins(ctx context.Context, request ListPluginsRequestObject) (ListPluginsResponseObject, error)
 	// Upload a plugin and install it in a project
-	// (POST /projects/{projectId}/plugins)
+	// (POST /projects/{projectIdOrAlias}/plugins)
 	UploadPlugin(ctx context.Context, request UploadPluginRequestObject) (UploadPluginResponseObject, error)
 	// Uninstall a plugin from a project
-	// (DELETE /projects/{projectId}/plugins/{pluginId})
+	// (DELETE /projects/{projectIdOrAlias}/plugins/{pluginId})
 	UninstallPlugin(ctx context.Context, request UninstallPluginRequestObject) (UninstallPluginResponseObject, error)
 	// Publish or unpublish a project
-	// (POST /projects/{projectId}/publish)
+	// (POST /projects/{projectIdOrAlias}/publish)
 	PublishProject(ctx context.Context, request PublishProjectRequestObject) (PublishProjectResponseObject, error)
 	// Restore a project from the trash
-	// (POST /projects/{projectId}/restore)
+	// (POST /projects/{projectIdOrAlias}/restore)
 	RestoreProject(ctx context.Context, request RestoreProjectRequestObject) (RestoreProjectResponseObject, error)
 	// Publish or unpublish a project's story
-	// (POST /projects/{projectId}/story/publish)
+	// (POST /projects/{projectIdOrAlias}/story/publish)
 	PublishStory(ctx context.Context, request PublishStoryRequestObject) (PublishStoryResponseObject, error)
 	// List the projects of a workspace
-	// (GET /workspaces/{workspaceId}/projects)
+	// (GET /workspaces/{workspaceIdOrAlias}/projects)
 	ListProjects(ctx context.Context, request ListProjectsRequestObject) (ListProjectsResponseObject, error)
 	// Create a project
-	// (POST /workspaces/{workspaceId}/projects)
+	// (POST /workspaces/{workspaceIdOrAlias}/projects)
 	CreateProject(ctx context.Context, request CreateProjectRequestObject) (CreateProjectResponseObject, error)
 	// Upload a project zip to import, one chunk per request
-	// (POST /workspaces/{workspaceId}/projects/import)
+	// (POST /workspaces/{workspaceIdOrAlias}/projects/import)
 	ImportProject(ctx context.Context, request ImportProjectRequestObject) (ImportProjectResponseObject, error)
 	// Get a URL to upload a project zip to import
-	// (POST /workspaces/{workspaceId}/projects/import-url)
+	// (POST /workspaces/{workspaceIdOrAlias}/projects/import-url)
 	ImportProjectUploadUrl(ctx context.Context, request ImportProjectUploadUrlRequestObject) (ImportProjectUploadUrlResponseObject, error)
 }
 
@@ -2033,10 +2190,10 @@ type strictHandler struct {
 }
 
 // DeleteProject operation middleware
-func (sh *strictHandler) DeleteProject(ctx echo.Context, projectId ProjectId, params DeleteProjectParams) error {
+func (sh *strictHandler) DeleteProject(ctx echo.Context, projectIdOrAlias ProjectIdOrAlias, params DeleteProjectParams) error {
 	var request DeleteProjectRequestObject
 
-	request.ProjectId = projectId
+	request.ProjectIdOrAlias = projectIdOrAlias
 	request.Params = params
 
 	handler := func(ctx echo.Context, request interface{}) (interface{}, error) {
@@ -2059,10 +2216,11 @@ func (sh *strictHandler) DeleteProject(ctx echo.Context, projectId ProjectId, pa
 }
 
 // GetProject operation middleware
-func (sh *strictHandler) GetProject(ctx echo.Context, projectId ProjectId) error {
+func (sh *strictHandler) GetProject(ctx echo.Context, projectIdOrAlias ProjectIdOrAlias, params GetProjectParams) error {
 	var request GetProjectRequestObject
 
-	request.ProjectId = projectId
+	request.ProjectIdOrAlias = projectIdOrAlias
+	request.Params = params
 
 	handler := func(ctx echo.Context, request interface{}) (interface{}, error) {
 		return sh.ssi.GetProject(ctx.Request().Context(), request.(GetProjectRequestObject))
@@ -2084,10 +2242,11 @@ func (sh *strictHandler) GetProject(ctx echo.Context, projectId ProjectId) error
 }
 
 // UpdateProject operation middleware
-func (sh *strictHandler) UpdateProject(ctx echo.Context, projectId ProjectId) error {
+func (sh *strictHandler) UpdateProject(ctx echo.Context, projectIdOrAlias ProjectIdOrAlias, params UpdateProjectParams) error {
 	var request UpdateProjectRequestObject
 
-	request.ProjectId = projectId
+	request.ProjectIdOrAlias = projectIdOrAlias
+	request.Params = params
 
 	var body UpdateProjectJSONRequestBody
 	if err := ctx.Bind(&body); err != nil {
@@ -2115,10 +2274,11 @@ func (sh *strictHandler) UpdateProject(ctx echo.Context, projectId ProjectId) er
 }
 
 // ExportProject operation middleware
-func (sh *strictHandler) ExportProject(ctx echo.Context, projectId ProjectId) error {
+func (sh *strictHandler) ExportProject(ctx echo.Context, projectIdOrAlias ProjectIdOrAlias, params ExportProjectParams) error {
 	var request ExportProjectRequestObject
 
-	request.ProjectId = projectId
+	request.ProjectIdOrAlias = projectIdOrAlias
+	request.Params = params
 
 	handler := func(ctx echo.Context, request interface{}) (interface{}, error) {
 		return sh.ssi.ExportProject(ctx.Request().Context(), request.(ExportProjectRequestObject))
@@ -2140,10 +2300,11 @@ func (sh *strictHandler) ExportProject(ctx echo.Context, projectId ProjectId) er
 }
 
 // ListPlugins operation middleware
-func (sh *strictHandler) ListPlugins(ctx echo.Context, projectId ProjectId) error {
+func (sh *strictHandler) ListPlugins(ctx echo.Context, projectIdOrAlias ProjectIdOrAlias, params ListPluginsParams) error {
 	var request ListPluginsRequestObject
 
-	request.ProjectId = projectId
+	request.ProjectIdOrAlias = projectIdOrAlias
+	request.Params = params
 
 	handler := func(ctx echo.Context, request interface{}) (interface{}, error) {
 		return sh.ssi.ListPlugins(ctx.Request().Context(), request.(ListPluginsRequestObject))
@@ -2165,10 +2326,11 @@ func (sh *strictHandler) ListPlugins(ctx echo.Context, projectId ProjectId) erro
 }
 
 // UploadPlugin operation middleware
-func (sh *strictHandler) UploadPlugin(ctx echo.Context, projectId ProjectId) error {
+func (sh *strictHandler) UploadPlugin(ctx echo.Context, projectIdOrAlias ProjectIdOrAlias, params UploadPluginParams) error {
 	var request UploadPluginRequestObject
 
-	request.ProjectId = projectId
+	request.ProjectIdOrAlias = projectIdOrAlias
+	request.Params = params
 	if strings.HasPrefix(ctx.Request().Header.Get("Content-Type"), "application/json") {
 		var body UploadPluginJSONRequestBody
 		if err := ctx.Bind(&body); err != nil {
@@ -2201,11 +2363,12 @@ func (sh *strictHandler) UploadPlugin(ctx echo.Context, projectId ProjectId) err
 }
 
 // UninstallPlugin operation middleware
-func (sh *strictHandler) UninstallPlugin(ctx echo.Context, projectId ProjectId, pluginId string) error {
+func (sh *strictHandler) UninstallPlugin(ctx echo.Context, projectIdOrAlias ProjectIdOrAlias, pluginId string, params UninstallPluginParams) error {
 	var request UninstallPluginRequestObject
 
-	request.ProjectId = projectId
+	request.ProjectIdOrAlias = projectIdOrAlias
 	request.PluginId = pluginId
+	request.Params = params
 
 	handler := func(ctx echo.Context, request interface{}) (interface{}, error) {
 		return sh.ssi.UninstallPlugin(ctx.Request().Context(), request.(UninstallPluginRequestObject))
@@ -2227,10 +2390,11 @@ func (sh *strictHandler) UninstallPlugin(ctx echo.Context, projectId ProjectId, 
 }
 
 // PublishProject operation middleware
-func (sh *strictHandler) PublishProject(ctx echo.Context, projectId ProjectId) error {
+func (sh *strictHandler) PublishProject(ctx echo.Context, projectIdOrAlias ProjectIdOrAlias, params PublishProjectParams) error {
 	var request PublishProjectRequestObject
 
-	request.ProjectId = projectId
+	request.ProjectIdOrAlias = projectIdOrAlias
+	request.Params = params
 
 	var body PublishProjectJSONRequestBody
 	if err := ctx.Bind(&body); err != nil {
@@ -2258,10 +2422,11 @@ func (sh *strictHandler) PublishProject(ctx echo.Context, projectId ProjectId) e
 }
 
 // RestoreProject operation middleware
-func (sh *strictHandler) RestoreProject(ctx echo.Context, projectId ProjectId) error {
+func (sh *strictHandler) RestoreProject(ctx echo.Context, projectIdOrAlias ProjectIdOrAlias, params RestoreProjectParams) error {
 	var request RestoreProjectRequestObject
 
-	request.ProjectId = projectId
+	request.ProjectIdOrAlias = projectIdOrAlias
+	request.Params = params
 
 	handler := func(ctx echo.Context, request interface{}) (interface{}, error) {
 		return sh.ssi.RestoreProject(ctx.Request().Context(), request.(RestoreProjectRequestObject))
@@ -2283,10 +2448,11 @@ func (sh *strictHandler) RestoreProject(ctx echo.Context, projectId ProjectId) e
 }
 
 // PublishStory operation middleware
-func (sh *strictHandler) PublishStory(ctx echo.Context, projectId ProjectId) error {
+func (sh *strictHandler) PublishStory(ctx echo.Context, projectIdOrAlias ProjectIdOrAlias, params PublishStoryParams) error {
 	var request PublishStoryRequestObject
 
-	request.ProjectId = projectId
+	request.ProjectIdOrAlias = projectIdOrAlias
+	request.Params = params
 
 	var body PublishStoryJSONRequestBody
 	if err := ctx.Bind(&body); err != nil {
@@ -2314,10 +2480,10 @@ func (sh *strictHandler) PublishStory(ctx echo.Context, projectId ProjectId) err
 }
 
 // ListProjects operation middleware
-func (sh *strictHandler) ListProjects(ctx echo.Context, workspaceId WorkspaceId, params ListProjectsParams) error {
+func (sh *strictHandler) ListProjects(ctx echo.Context, workspaceIdOrAlias WorkspaceIdOrAlias, params ListProjectsParams) error {
 	var request ListProjectsRequestObject
 
-	request.WorkspaceId = workspaceId
+	request.WorkspaceIdOrAlias = workspaceIdOrAlias
 	request.Params = params
 
 	handler := func(ctx echo.Context, request interface{}) (interface{}, error) {
@@ -2340,10 +2506,10 @@ func (sh *strictHandler) ListProjects(ctx echo.Context, workspaceId WorkspaceId,
 }
 
 // CreateProject operation middleware
-func (sh *strictHandler) CreateProject(ctx echo.Context, workspaceId WorkspaceId) error {
+func (sh *strictHandler) CreateProject(ctx echo.Context, workspaceIdOrAlias WorkspaceIdOrAlias) error {
 	var request CreateProjectRequestObject
 
-	request.WorkspaceId = workspaceId
+	request.WorkspaceIdOrAlias = workspaceIdOrAlias
 
 	var body CreateProjectJSONRequestBody
 	if err := ctx.Bind(&body); err != nil {
@@ -2371,10 +2537,10 @@ func (sh *strictHandler) CreateProject(ctx echo.Context, workspaceId WorkspaceId
 }
 
 // ImportProject operation middleware
-func (sh *strictHandler) ImportProject(ctx echo.Context, workspaceId WorkspaceId) error {
+func (sh *strictHandler) ImportProject(ctx echo.Context, workspaceIdOrAlias WorkspaceIdOrAlias) error {
 	var request ImportProjectRequestObject
 
-	request.WorkspaceId = workspaceId
+	request.WorkspaceIdOrAlias = workspaceIdOrAlias
 
 	if reader, err := ctx.Request().MultipartReader(); err != nil {
 		return err
@@ -2402,10 +2568,10 @@ func (sh *strictHandler) ImportProject(ctx echo.Context, workspaceId WorkspaceId
 }
 
 // ImportProjectUploadUrl operation middleware
-func (sh *strictHandler) ImportProjectUploadUrl(ctx echo.Context, workspaceId WorkspaceId) error {
+func (sh *strictHandler) ImportProjectUploadUrl(ctx echo.Context, workspaceIdOrAlias WorkspaceIdOrAlias) error {
 	var request ImportProjectUploadUrlRequestObject
 
-	request.WorkspaceId = workspaceId
+	request.WorkspaceIdOrAlias = workspaceIdOrAlias
 
 	handler := func(ctx echo.Context, request interface{}) (interface{}, error) {
 		return sh.ssi.ImportProjectUploadUrl(ctx.Request().Context(), request.(ImportProjectUploadUrlRequestObject))

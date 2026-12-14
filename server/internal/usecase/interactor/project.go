@@ -952,7 +952,7 @@ func (i *Project) Publish(ctx context.Context, params interfaces.PublishProjectP
 		if err := i.uploadPublishScene(ctx, prj, sc, op); err != nil {
 			return nil, err
 		}
-		prj.SetPublishedAt(time.Now())
+		prj.SetPublishedAt(time.Now(), operatorUserID(op))
 	}
 
 	// A publishment status change counts as an update, whether the project is

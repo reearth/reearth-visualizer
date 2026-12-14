@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@bf7454d06d71f1098171f2acdf0cd4708d7b5920 # v2.20.0
+        uses: step-security/harden-runner@v2.22.3
         with:
           egress-policy: audit
       - name: Print event information
@@ -27,11 +27,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@bf7454d06d71f1098171f2acdf0cd4708d7b5920 # v2.20.0
+        uses: step-security/harden-runner@v2.22.3
         with:
           egress-policy: audit
       - name: Remove Cloud Run Tag
-        uses: reearth/actions/remove-cloud-run-tag@a75bb60a59c8192805a55c3e0854c8298d8a2bcc # main
+        uses: reearth/actions/remove-cloud-run-tag@main
         with:
           region: ${{ secrets.GC_REGION }}
           service: reearth-visualizer-api
@@ -44,11 +44,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@bf7454d06d71f1098171f2acdf0cd4708d7b5920 # v2.20.0
+        uses: step-security/harden-runner@v2.22.3
         with:
           egress-policy: audit
       - name: Remove Cloud Run Tag
-        uses: reearth/actions/remove-cloud-run-tag@a75bb60a59c8192805a55c3e0854c8298d8a2bcc # main
+        uses: reearth/actions/remove-cloud-run-tag@main
         with:
           region: ${{ secrets.GC_REGION }}
           service: reearth-visualizer-web
