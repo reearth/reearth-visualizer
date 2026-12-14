@@ -49,17 +49,17 @@ jobs:
         run: npm ci
 
       - name: Authenticate to Google Cloud
+        id: gcp-auth
         uses: google-github-actions/auth@v3.0.0
         with:
           service_account: ${{ secrets.GC_SA_EMAIL }}
           workload_identity_provider: ${{ secrets.GC_WORKLOAD_IDENTITY_PROVIDER }}
+          token_format: id_token
+          id_token_audience: ${{ secrets.REEARTH_E2E_API_URL }}
+          id_token_include_email: true
 
       - name: Setup Google Cloud SDK
         uses: google-github-actions/setup-gcloud@v3.0.1
-
-      - name: Mint a signup bypass token
-        id: signup-token
-        run: echo "token=$(gcloud auth print-identity-token --audiences=${{ secrets.REEARTH_E2E_API_URL }})" >> "$GITHUB_OUTPUT"
 
       - name: Run API tests
         env:
@@ -71,7 +71,7 @@ jobs:
           REEARTH_E2E_AUTH0_AUDIENCE: ${{ secrets.REEARTH_E2E_AUTH0_AUDIENCE }}
           REEARTH_E2E_AUTH0_CLIENT_ID: ${{ secrets.REEARTH_E2E_AUTH0_CLIENT_ID }}
           REEARTH_PUBLISHED_GATEWAY_TOKEN: ${{ secrets.REEARTH_PUBLISHED_GATEWAY_TOKEN }}
-          REEARTH_E2E_SIGNUP_BYPASS_TOKEN: ${{ steps.signup-token.outputs.token }}
+          REEARTH_E2E_SIGNUP_BYPASS_TOKEN: ${{ steps.gcp-auth.outputs.id_token }}
           USE_IAP_AUTH: "false"
           SKIP_STORAGE_STATE: "true"
         run: npm run test:api
