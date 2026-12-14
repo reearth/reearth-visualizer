@@ -64,6 +64,25 @@ describe("cartesianToLngLat()", () => {
     ).toEqual([-58.3816, -34.6037]);
   });
 
+  describe("on the polar axis", () => {
+    // WGS84 semi-minor axis
+    const b = 6356752.314245179;
+
+    test("converts the exact poles", () => {
+      expect(cartesianToLngLat(0, 0, b)).toEqual([0, 90]);
+      expect(cartesianToLngLat(0, 0, -b)).toEqual([0, -90]);
+    });
+
+    test("converts a position very close to the axis", () => {
+      expect(cartesianToLngLat(1e-9, 0, b)).toEqual([0, 90]);
+      expect(cartesianToLngLat(0, -1e-9, -b)).toEqual([-90, -90]);
+    });
+
+    test("keeps the height at the pole", () => {
+      expect(cartesianToLngLat(0, 0, b + 1000)).toEqual([0, 90, 1000]);
+    });
+  });
+
   test("keeps the height when it is not zero", () => {
     expect(
       cartesianToLngLat(...(toEcef(10, 20, 1500) as [number, number, number]))

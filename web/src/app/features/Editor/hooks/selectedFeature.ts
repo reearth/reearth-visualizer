@@ -23,13 +23,16 @@ export const cartesianToLngLat = (
   const p = Math.hypot(x, y);
   const lng = Math.atan2(y, x);
   let lat = Math.atan2(z, p * (1 - E2));
-  let height = 0;
+  // These forms do not divide by cos(lat) or (n + height), so they stay
+  // finite on the polar axis (p = 0).
   for (let i = 0; i < 6; i++) {
     const sin = Math.sin(lat);
     const n = A / Math.sqrt(1 - E2 * sin * sin);
-    height = p / Math.cos(lat) - n;
-    lat = Math.atan2(z, p * (1 - (E2 * n) / (n + height)));
+    lat = Math.atan2(z + E2 * n * sin, p);
   }
+  const sin = Math.sin(lat);
+  const height =
+    p * Math.cos(lat) + z * sin - A * Math.sqrt(1 - E2 * sin * sin);
   const result = [
     round((lng * 180) / Math.PI, 8),
     round((lat * 180) / Math.PI, 8)
