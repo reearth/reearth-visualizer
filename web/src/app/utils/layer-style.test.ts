@@ -89,6 +89,26 @@ describe("getLayerStyleValue", () => {
     });
   });
 
+  test("should keep empty strings for fields that are not dropped", () => {
+    const layerStyles: LayerStyle[] = [
+      {
+        id: "style6",
+        name: "Style 6",
+        value: {
+          marker: { label: true, labelText: "", pointSize: "" },
+          polyline: { strokeWidth: "" },
+          model: { maximumScale: "", height: "" }
+        } as unknown as Partial<LayerAppearanceTypes>
+      }
+    ];
+    const result = getLayerStyleValue(layerStyles, "style6");
+    expect(result).toEqual({
+      marker: { label: true, labelText: "", pointSize: "" },
+      polyline: { strokeWidth: "" },
+      model: { maximumScale: "" }
+    });
+  });
+
   test("should handle undefined type parameter", () => {
     const result = getLayerStyleValue(mockLayerStyles, "style2", undefined);
     expect(result).toEqual({
