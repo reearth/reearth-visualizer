@@ -49,4 +49,18 @@ func TestSignupDisabled(t *testing.T) {
 		assert.True(t, ok)
 		assert.Equal(t, http.StatusNotFound, httpErr.Code)
 	})
+
+	t.Run("does not gate signup when SignupDisabled is false (today's default)", func(t *testing.T) {
+		e := echo.New()
+		req := newSignupRequest("")
+		rec := httptest.NewRecorder()
+		c := e.NewContext(req, rec)
+
+		cfg := &ServerConfig{Config: &config.Config{SignupDisabled: false}}
+		err := Signup(cfg)(c)
+
+		httpErr, ok := err.(*echo.HTTPError)
+		assert.True(t, ok)
+		assert.NotEqual(t, http.StatusNotFound, httpErr.Code, "signup must not be gated when it is not disabled")
+	})
 }

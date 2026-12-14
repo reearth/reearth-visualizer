@@ -20,6 +20,7 @@ import (
 	http1 "github.com/reearth/reearth/server/internal/adapter/http"
 	"github.com/reearth/reearth/server/internal/app/config"
 	"github.com/reearth/reearth/server/internal/usecase/interfaces"
+	"github.com/reearth/reearthx/log"
 	"github.com/reearth/reearthx/rerror"
 )
 
@@ -34,6 +35,7 @@ func Signup(cfg *ServerConfig) echo.HandlerFunc {
 		if cfg.Config.SignupDisabled {
 			token := strings.TrimPrefix(c.Request().Header.Get("Authorization"), "Bearer ")
 			if err := verifyServiceAccountToken(c.Request().Context(), token, cfg.Config.Host, cfg.Config.SignupBypassServiceAccounts); err != nil {
+				log.Warnfc(c.Request().Context(), "signup: rejected bypass token: %v", err)
 				return echo.NewHTTPError(http.StatusNotFound)
 			}
 		}

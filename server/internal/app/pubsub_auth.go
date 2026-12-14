@@ -11,12 +11,14 @@ import (
 	"google.golang.org/api/idtoken"
 )
 
+var validateIDToken = idtoken.Validate
+
 func verifyServiceAccountToken(ctx context.Context, token, audience string, allowed []string) error {
 	if token == "" {
 		return errors.New("missing authorization token")
 	}
 
-	payload, err := idtoken.Validate(ctx, token, audience)
+	payload, err := validateIDToken(ctx, token, audience)
 	if err != nil {
 		return fmt.Errorf("invalid token: %w", err)
 	}
