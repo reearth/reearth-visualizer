@@ -11,9 +11,9 @@ const VALID_PASSWORD = "E2eTestPassw0rd";
 // A syntactically valid ULID, used to send one id without the other.
 const SAMPLE_ULID = "01jpagdy2t9srnkz60waes48jd";
 
-test.describe("POST /api/signup", () => {
-  test.use({ trace: "off" });
+test.use({ trace: "off" });
 
+test.describe("POST /api/signup", () => {
   test("Signup with valid payload returns user info", async ({ request }) => {
     const name = `e2e-user-${faker.string.alphanumeric(8)}`;
     const email = `${name}@e2e-test.example.com`;
