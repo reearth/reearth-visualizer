@@ -10,16 +10,43 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestSignupDisabled(t *testing.T) {
-	e := echo.New()
+func newSignupRequest(authHeader string) *http.Request {
 	req := httptest.NewRequest(http.MethodPost, "/api/signup", nil)
-	rec := httptest.NewRecorder()
-	c := e.NewContext(req, rec)
+	if authHeader != "" {
+		req.Header.Set("Authorization", authHeader)
+	}
+	return req
+}
 
-	cfg := &ServerConfig{Config: &config.Config{SignupDisabled: true}}
-	err := Signup(cfg)(c)
+func TestSignupDisabled(t *testing.T) {
+	t.Run("rejects every request when no bypass token is presented", func(t *testing.T) {
+		e := echo.New()
+		req := newSignupRequest("")
+		rec := httptest.NewRecorder()
+		c := e.NewContext(req, rec)
 
-	httpErr, ok := err.(*echo.HTTPError)
-	assert.True(t, ok)
-	assert.Equal(t, http.StatusNotFound, httpErr.Code)
+		cfg := &ServerConfig{Config: &config.Config{SignupDisabled: true}}
+		err := Signup(cfg)(c)
+
+		httpErr, ok := err.(*echo.HTTPError)
+		assert.True(t, ok)
+		assert.Equal(t, http.StatusNotFound, httpErr.Code)
+	})
+
+	t.Run("rejects a malformed bypass token", func(t *testing.T) {
+		e := echo.New()
+		req := newSignupRequest("Bearer not-a-real-jwt")
+		rec := httptest.NewRecorder()
+		c := e.NewContext(req, rec)
+
+		cfg := &ServerConfig{Config: &config.Config{
+			SignupDisabled:              true,
+			SignupBypassServiceAccounts: []string{"ci@example.iam.gserviceaccount.com"},
+		}}
+		err := Signup(cfg)(c)
+
+		httpErr, ok := err.(*echo.HTTPError)
+		assert.True(t, ok)
+		assert.Equal(t, http.StatusNotFound, httpErr.Code)
+	})
 }

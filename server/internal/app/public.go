@@ -32,7 +32,10 @@ func Ping() echo.HandlerFunc {
 func Signup(cfg *ServerConfig) echo.HandlerFunc {
 	return func(c echo.Context) error {
 		if cfg.Config.SignupDisabled {
-			return echo.NewHTTPError(http.StatusNotFound)
+			token := strings.TrimPrefix(c.Request().Header.Get("Authorization"), "Bearer ")
+			if err := verifyServiceAccountToken(c.Request().Context(), token, cfg.Config.Host, cfg.Config.SignupBypassServiceAccounts); err != nil {
+				return echo.NewHTTPError(http.StatusNotFound)
+			}
 		}
 
 		var inp http1.SignupInput

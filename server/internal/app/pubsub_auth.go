@@ -11,6 +11,25 @@ import (
 	"google.golang.org/api/idtoken"
 )
 
+func verifyServiceAccountToken(ctx context.Context, token, audience string, allowed []string) error {
+	if token == "" {
+		return errors.New("missing authorization token")
+	}
+
+	payload, err := idtoken.Validate(ctx, token, audience)
+	if err != nil {
+		return fmt.Errorf("invalid token: %w", err)
+	}
+
+	email, _ := payload.Claims["email"].(string)
+	emailVerified, _ := payload.Claims["email_verified"].(bool)
+	if !emailVerified || email == "" || !slices.Contains(allowed, email) {
+		return errors.New("token not issued to an allowed service account")
+	}
+
+	return nil
+}
+
 // verifyPushRequestToken checks that a request against /api/import-project or
 // /api/storage-event carries a valid Google-signed OIDC token issued to one of the
 // configured caller service accounts (SEC-02).
@@ -28,23 +47,6 @@ func verifyPushRequestToken(ctx context.Context, cfg *ServerConfig, req *http.Re
 	if cfg.Config.DisablePubSubPushAuth {
 		return nil
 	}
-	allowed := cfg.Config.PubSubPushServiceAccounts
-
 	token := strings.TrimPrefix(req.Header.Get("Authorization"), "Bearer ")
-	if token == "" {
-		return errors.New("missing push authorization token")
-	}
-
-	payload, err := idtoken.Validate(ctx, token, cfg.Config.Host)
-	if err != nil {
-		return fmt.Errorf("invalid push token: %w", err)
-	}
-
-	email, _ := payload.Claims["email"].(string)
-	emailVerified, _ := payload.Claims["email_verified"].(bool)
-	if !emailVerified || email == "" || !slices.Contains(allowed, email) {
-		return fmt.Errorf("push token not issued to an allowed service account")
-	}
-
-	return nil
+	return verifyServiceAccountToken(ctx, token, cfg.Config.Host, cfg.Config.PubSubPushServiceAccounts)
 }
