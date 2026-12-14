@@ -65,7 +65,10 @@ func (p *Field) Update(value *Value, field *SchemaField) error {
 	if p == nil {
 		return nil
 	}
-	if field == nil || p.field != field.ID() || !field.Validate(p.v) {
+	// Only the stored value's type is checked, not its range or choices, so a
+	// value that no longer meets the schema (e.g. saved before a min was added)
+	// can still be replaced.
+	if field == nil || p.field != field.ID() || p.v == nil || p.v.Type() != field.Type() {
 		return ErrInvalidPropertyValue
 	}
 	p.v.SetValue(value)
