@@ -132,7 +132,7 @@
     "@popperjs/core": "2.11.8",
     "@radix-ui/react-select": "2.2.6",
     "@radix-ui/react-slot": "1.2.4",
-    "@reearth/core": "0.0.7-alpha.81",
+    "@reearth/core": "0.0.7-alpha.82",
     "@reearth/sentinel": "0.2.0",
     "@reearth/visualizer-plugin-api": "2.1.1",
     "@reearth/zushi": "0.3.0",
