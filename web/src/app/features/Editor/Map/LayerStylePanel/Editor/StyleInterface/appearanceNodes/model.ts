@@ -19,14 +19,14 @@ export const modelNodes: AppearanceNode[] = [
     id: "heightReference",
     title: "Height Reference",
     field: "select",
-    defaultValue: "clamp",
+    defaultValue: "none",
     valueOptions: HEIGHT_REFERENCES
   },
   {
     id: "height",
     title: "Height",
     field: "number",
-    defaultValue: 0
+    defaultValue: ""
   },
   {
     id: "heading",
@@ -68,7 +68,7 @@ export const modelNodes: AppearanceNode[] = [
     id: "animation",
     title: "Animation",
     field: "switch",
-    defaultValue: false
+    defaultValue: true
   },
   {
     id: "shadows",
@@ -100,7 +100,7 @@ export const modelNodes: AppearanceNode[] = [
     id: "lightColor",
     title: "Light Color",
     field: "color",
-    defaultValue: "#ffffff"
+    defaultValue: ""
   },
   {
     id: "near",
@@ -112,7 +112,7 @@ export const modelNodes: AppearanceNode[] = [
     id: "far",
     title: "Far",
     field: "number",
-    defaultValue: 10000
+    defaultValue: ""
   },
   {
     id: "pbr",
