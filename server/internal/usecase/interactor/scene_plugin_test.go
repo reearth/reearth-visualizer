@@ -3,6 +3,7 @@ package interactor
 import (
 	"context"
 	"testing"
+	"time"
 
 	accountsID "github.com/reearth/reearth-accounts/server/pkg/id"
 	accountsWorkspace "github.com/reearth/reearth-accounts/server/pkg/workspace"
@@ -146,6 +147,7 @@ func TestScene_InstallPlugin(t *testing.T) {
 					assert.True(gotPrid.IsNil())
 				}
 				assert.True(gotSc.Plugins().Has(tt.args.pluginID))
+				assertProjectStamped(t, pjr, pjid)
 			}
 		})
 	}
@@ -462,7 +464,7 @@ func TestScene_UpgradePlugin(t *testing.T) {
 			assert.True(gotSc.Plugins().Has(tt.args.new))
 			p, _ := prr.FindByID(ctx, *gotSc.Plugins().Plugin(tt.args.new).Property())
 			assert.Equal(*pl2.Schema(), p.Schema())
-
+			assertProjectStamped(t, pjr, pjid)
 		})
 	}
 }
@@ -483,5 +485,13 @@ func newTestProjectRepo(ws accountsID.WorkspaceID) (repo.Project, id.ProjectID) 
 	r := memory.NewProject()
 	p := project.New().NewID().Workspace(ws).MustBuild()
 	_ = r.Save(context.Background(), p)
+	p.SetUpdatedAt(time.Now().Add(-time.Hour))
 	return r, p.ID()
+}
+
+func assertProjectStamped(t *testing.T, r repo.Project, pid id.ProjectID) {
+	t.Helper()
+	p, err := r.FindByID(context.Background(), pid)
+	assert.NoError(t, err)
+	assert.WithinDuration(t, time.Now(), p.UpdatedAt(), time.Minute)
 }
