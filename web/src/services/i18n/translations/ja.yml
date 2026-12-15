@@ -319,6 +319,10 @@ font size: フォントサイズ
 font weight: フォントウェイト
 font color: フォントカラー
 italic: イタリック
+'Left empty: hidden if Height Reference is "none", 1 px otherwise.': 空の場合：Height Referenceが「none」なら非表示、それ以外は1px。
+'Left empty: counts as 0, so the marker is hidden when Near is set.': 空の場合：0として扱われ、Nearが設定されているとマーカーは非表示。
+'Left empty: no line unless Clamp To Ground is on.': 空の場合：Clamp To Groundがオンでなければ線は非表示。
+'Left empty: the model is hidden.': 空の場合：モデルは非表示。
 New node: 新しいノード
 Assign style: スタイルの割り当て
 New style: 新しいスタイル
