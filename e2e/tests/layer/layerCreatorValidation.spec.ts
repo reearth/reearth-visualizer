@@ -1,6 +1,7 @@
 import { faker } from "@faker-js/faker";
 import { test, expect, BrowserContext, Page } from "@playwright/test";
 import { e2eProjectName } from "@utils/run-id";
+import { attachDiagnostics, probeAfterFailure } from "@utils/temp-diag"; // TEMP
 
 import { STORAGE_STATE } from "../../global-setup";
 import { DashBoardPage } from "../../pages/dashBoardPage";
@@ -41,6 +42,7 @@ const VALID_CZML = JSON.stringify([
 ]);
 
 test.describe.configure({ mode: "serial" });
+test.use({ trace: "on" }); // TEMP
 
 test.describe("Add Layer from URL / Value — Validation", () => {
   let context: BrowserContext;
@@ -55,6 +57,7 @@ test.describe("Add Layer from URL / Value — Validation", () => {
       storageState: STORAGE_STATE
     });
     page = await context.newPage();
+    attachDiagnostics(page, "validation"); // TEMP
     dashBoardPage = new DashBoardPage(page);
     projectsPage = new ProjectsPage(page);
     projectScreen = new ProjectScreenPage(page);
@@ -99,6 +102,7 @@ test.describe("Add Layer from URL / Value — Validation", () => {
 
   // eslint-disable-next-line no-empty-pattern
   test.afterEach(async ({}, testInfo) => {
+    await probeAfterFailure(page, testInfo, [`${MOCK_HOST}/page.geojson`, `${MOCK_HOST}/valid.geojson`]); // TEMP
     const videoPath = await page.video()?.path();
     if (videoPath) {
       await testInfo.attach("video", {

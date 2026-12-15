@@ -1,6 +1,7 @@
 import { faker } from "@faker-js/faker";
 import { test, expect, BrowserContext, Page } from "@playwright/test";
 import { e2eProjectName } from "@utils/run-id";
+import { attachDiagnostics, probeAfterFailure } from "@utils/temp-diag"; // TEMP
 
 import { STORAGE_STATE } from "../../global-setup";
 import { AssetLayerCreatorPage } from "../../pages/assetLayerCreatorPage";
@@ -134,6 +135,7 @@ const NOTES_ITEMS = JSON.stringify({
 });
 
 test.describe.configure({ mode: "serial" });
+test.use({ trace: "on" }); // TEMP
 
 test.describe("Add Layer from CMS", () => {
   let context: BrowserContext;
@@ -149,6 +151,7 @@ test.describe("Add Layer from CMS", () => {
       storageState: STORAGE_STATE
     });
     page = await context.newPage();
+    attachDiagnostics(page, "cms"); // TEMP
     dashBoardPage = new DashBoardPage(page);
     projectsPage = new ProjectsPage(page);
     projectScreen = new ProjectScreenPage(page);
@@ -228,6 +231,7 @@ test.describe("Add Layer from CMS", () => {
 
   // eslint-disable-next-line no-empty-pattern
   test.afterEach(async ({}, testInfo) => {
+    await probeAfterFailure(page, testInfo, [`${MOCK_HOST}/assets/roads.geojson`]); // TEMP
     const videoPath = await page.video()?.path();
     if (videoPath) {
       await testInfo.attach("video", {
