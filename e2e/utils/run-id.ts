@@ -19,6 +19,12 @@ if (!process.env[ENV_KEY]) {
   process.env[ENV_KEY] = Math.random().toString(36).slice(2, 8);
 }
 
+// "-" ends the id in project names. Without this, the prefix of run "a" would
+// also match the projects of run "a-b".
+if (!/^[A-Za-z0-9_]+$/.test(process.env[ENV_KEY] as string)) {
+  throw new Error(`${ENV_KEY} may only contain letters, digits and "_".`);
+}
+
 export const E2E_RUN_ID = process.env[ENV_KEY] as string;
 
 /** Prefix shared by every project created by this run. */
