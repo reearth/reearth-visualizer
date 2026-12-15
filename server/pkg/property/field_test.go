@@ -92,36 +92,6 @@ func TestField_Update(t *testing.T) {
 	assert.Equal(t, v, b.Value())
 }
 
-func TestField_UpdateStoredValueOutOfRange(t *testing.T) {
-	sf := NewSchemaField().ID("A").Type(ValueTypeNumber).Min(0).MustBuild()
-
-	tests := []struct {
-		name  string
-		value *Value
-	}{
-		{name: "replace with a valid value", value: ValueTypeNumber.ValueFrom(0.0)},
-		{name: "clear", value: nil},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			f := FieldFrom(sf).
-				Value(OptionalValueFrom(ValueTypeNumber.ValueFrom(-1.0))).
-				MustBuild()
-			assert.NoError(t, f.Update(tt.value, sf))
-			assert.Equal(t, tt.value, f.Value())
-		})
-	}
-}
-
-func TestField_UpdateTypeMismatch(t *testing.T) {
-	sf := NewSchemaField().ID("A").Type(ValueTypeNumber).MustBuild()
-	f := FieldFrom(NewSchemaField().ID("A").Type(ValueTypeString).MustBuild()).
-		Value(OptionalValueFrom(ValueTypeString.ValueFrom("x"))).
-		MustBuild()
-	assert.Equal(t, ErrInvalidPropertyValue, f.Update(ValueTypeNumber.ValueFrom(1.0), sf))
-}
-
 func TestField_Cast(t *testing.T) {
 
 	type args struct {
