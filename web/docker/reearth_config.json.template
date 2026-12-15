@@ -23,5 +23,6 @@
     "published": ${REEARTH_PUBLISHED},
     "tileServerBaseUrl": ${REEARTH_TILE_SERVER_BASE_URL},
     "tileServerToken": ${REEARTH_TILE_SERVER_TOKEN},
-    "unsafePluginUrls": ${REEARTH_UNSAFE_PLUGIN_URLS}
+    "unsafePluginUrls": ${REEARTH_UNSAFE_PLUGIN_URLS},
+    "flowUrl": ${REEARTH_FLOW_URL}
 }

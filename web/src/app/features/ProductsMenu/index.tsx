@@ -19,7 +19,7 @@ import { brandRed } from "@reearth/services/theme/reearthTheme/common/colors";
 import { FC, useCallback } from "react";
 import { useNavigate } from "react-router";
 
-export type ProductId = "dashboard" | "visualizer" | "cms";
+export type ProductId = "dashboard" | "visualizer" | "cms" | "flow";
 export type MapEngineId = "navara";
 export type DataServiceId = "terrain" | "buildings" | "paper";
 export type OtherLinkId = "home" | "community";
@@ -31,6 +31,7 @@ type MenuItem = {
   iconColor?: string;
   background?: string;
   disabled?: boolean;
+  badge?: string;
   onNavigate?: () => void;
 };
 
@@ -67,6 +68,7 @@ const ProductsMenu: FC<ProductsMenuProps> = ({ workspaceId, onSelect }) => {
 
   const platformUrl = c?.platformUrl;
   const cmsUrl = c?.cmsUrl;
+  const flowUrl = c?.flowUrl;
   const homeUrl = platformUrl
     ? `${platformUrl.replace(/\/+$/, "")}/home`
     : undefined;
@@ -105,6 +107,14 @@ const ProductsMenu: FC<ProductsMenuProps> = ({ workspaceId, onSelect }) => {
       icon: "cmsLogo",
       background: "#4B3F22",
       onNavigate: cmsUrl ? () => openUrlInNewTab(cmsUrl) : undefined
+    },
+    {
+      id: "flow",
+      title: t("Flow"),
+      icon: "flowLogo",
+      background: "#2D4536",
+      badge: t("Early access"),
+      onNavigate: flowUrl ? () => openUrlInNewTab(flowUrl) : undefined
     }
   ];
 
@@ -186,6 +196,7 @@ const ProductsMenu: FC<ProductsMenuProps> = ({ workspaceId, onSelect }) => {
                   />
                 </ProductIcon>
                 <Typography size="body">{product.title}</Typography>
+                {product.badge && <Badge>{product.badge}</Badge>}
               </ProductButton>
             ))}
           </Grid>
@@ -290,6 +301,18 @@ const ProductButton = styled("button")(({ theme }) => ({
   "&:hover": {
     backgroundColor: theme.bg[2]
   }
+}));
+
+const Badge = styled("span")(({ theme }) => ({
+  marginTop: -theme.spacing.smallest,
+  padding: `${theme.spacing.micro / 2}px ${theme.spacing.small}px`,
+  borderRadius: "99px",
+  backgroundColor: "#2F5E3D",
+  color: "#B9F0C8",
+  fontSize: 10,
+  lineHeight: "14px",
+  fontWeight: 500,
+  whiteSpace: "nowrap"
 }));
 
 const ProductIcon = styled("div")<{ background?: string }>(
