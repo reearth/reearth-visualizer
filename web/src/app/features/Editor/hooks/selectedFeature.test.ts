@@ -1,4 +1,4 @@
-import type { ComputedFeature, ComputedLayer } from "@reearth/core";
+import type { ComputedFeature, ComputedLayer, Geometry } from "@reearth/core";
 import { describe, expect, test } from "vitest";
 
 import {
@@ -120,6 +120,45 @@ describe("cartesianGeometryToLngLat()", () => {
         ]
       ]
     });
+  });
+
+  test("converts every geometry of a GeometryCollection", () => {
+    expect(
+      cartesianGeometryToLngLat({
+        type: "GeometryCollection",
+        geometries: [
+          { type: "Point", coordinates: toEcef(100, 10) },
+          { type: "LineString", coordinates: [toEcef(0, 0), toEcef(1, 1)] }
+        ]
+      } as unknown as Geometry)
+    ).toEqual({
+      type: "GeometryCollection",
+      geometries: [
+        { type: "Point", coordinates: [100, 10] },
+        {
+          type: "LineString",
+          coordinates: [
+            [0, 0],
+            [1, 1]
+          ]
+        }
+      ]
+    });
+  });
+
+  test("keeps coordinates that are already longitude/latitude", () => {
+    const polygon = {
+      type: "Polygon",
+      coordinates: [
+        [
+          [139, 35],
+          [140, 35],
+          [140, 36, 50],
+          [139, 35]
+        ]
+      ]
+    } as Geometry;
+    expect(cartesianGeometryToLngLat(polygon)).toEqual(polygon);
   });
 
   test("returns undefined for no geometry", () => {

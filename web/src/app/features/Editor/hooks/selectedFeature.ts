@@ -1,16 +1,16 @@
 import type { Geometry } from "@reearth/core";
+import { Cartesian3, Math as CesiumMath, Ellipsoid } from "cesium";
 
 import type { SelectedFeature, SelectedLayer } from "./useLayers";
-
-// WGS84
-const A = 6378137;
-const F = 1 / 298.257223563;
-const E2 = F * (2 - F);
 
 const round = (value: number, digits: number) => {
   const m = 10 ** digits;
   return Math.round(value * m) / m;
 };
+
+// Any position on or near the Earth is at least this far (meters) from the
+// center. Anything closer is already longitude/latitude in degrees.
+const MIN_ECEF_DISTANCE = 1_000_000;
 
 // Converts an ECEF position (meters) to [longitude, latitude(, height)] in
 // degrees. The height is dropped when it is ~0 so ground features read like
@@ -20,24 +20,16 @@ export const cartesianToLngLat = (
   y: number,
   z: number
 ): number[] => {
-  const p = Math.hypot(x, y);
-  const lng = Math.atan2(y, x);
-  let lat = Math.atan2(z, p * (1 - E2));
-  // These forms do not divide by cos(lat) or (n + height), so they stay
-  // finite on the polar axis (p = 0).
-  for (let i = 0; i < 6; i++) {
-    const sin = Math.sin(lat);
-    const n = A / Math.sqrt(1 - E2 * sin * sin);
-    lat = Math.atan2(z + E2 * n * sin, p);
-  }
-  const sin = Math.sin(lat);
-  const height =
-    p * Math.cos(lat) + z * sin - A * Math.sqrt(1 - E2 * sin * sin);
+  const cartographic = Ellipsoid.WGS84.cartesianToCartographic(
+    new Cartesian3(x, y, z)
+  );
+  // Only undefined at the center of the Earth.
+  if (!cartographic) return [x, y, z];
   const result = [
-    round((lng * 180) / Math.PI, 8),
-    round((lat * 180) / Math.PI, 8)
+    round(CesiumMath.toDegrees(cartographic.longitude), 8),
+    round(CesiumMath.toDegrees(cartographic.latitude), 8)
   ];
-  const h = round(height, 2);
+  const h = round(cartographic.height, 2);
   return Math.abs(h) > 0.01 ? [...result, h] : result;
 };
 
@@ -45,6 +37,7 @@ const convertCoordinates = (coordinates: unknown): unknown => {
   if (!Array.isArray(coordinates)) return coordinates;
   if (typeof coordinates[0] === "number") {
     const [x, y, z] = coordinates as number[];
+    if (Math.hypot(x, y, z ?? 0) < MIN_ECEF_DISTANCE) return coordinates;
     return cartesianToLngLat(x, y, z ?? 0);
   }
   return coordinates.map(convertCoordinates);
@@ -53,7 +46,17 @@ const convertCoordinates = (coordinates: unknown): unknown => {
 export const cartesianGeometryToLngLat = (
   geometry: Geometry | undefined
 ): Geometry | undefined => {
-  if (!geometry || !("coordinates" in geometry)) return geometry;
+  if (!geometry) return geometry;
+  // Not part of core's Geometry type, but a GeoJSON layer can still hold one.
+  if ("geometries" in geometry && Array.isArray(geometry.geometries)) {
+    return {
+      ...geometry,
+      geometries: (geometry.geometries as Geometry[]).map((g) =>
+        cartesianGeometryToLngLat(g)
+      )
+    } as unknown as Geometry;
+  }
+  if (!("coordinates" in geometry)) return geometry;
   return {
     ...geometry,
     coordinates: convertCoordinates(geometry.coordinates)
