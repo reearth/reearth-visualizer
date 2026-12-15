@@ -3,6 +3,9 @@ import path from "path";
 import { defineConfig, devices } from "@playwright/test";
 import * as dotenv from "dotenv";
 
+// Imported first so the run id is set before workers start.
+import "./utils/run-id";
+
 dotenv.config({ path: path.resolve(__dirname, ".env") });
 
 export const STORAGE_STATE = path.join(__dirname, ".auth/user.json");

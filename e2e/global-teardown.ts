@@ -10,8 +10,11 @@ import {
   GET_PROJECTS,
   GET_DELETED_PROJECTS
 } from "./api/graphql/queries";
+import { RUN_PROJECT_PREFIX } from "./utils/run-id";
 
-const E2E_PROJECT_PREFIX = "e2e-";
+// Only this run's projects. The workspace is shared with other runs that may
+// still be using theirs; leftovers of dead runs are removed by global setup.
+const E2E_PROJECT_PREFIX = RUN_PROJECT_PREFIX;
 
 const apiTokenPath = path.join(__dirname, ".auth/api-token.json");
 const storagePath = path.join(__dirname, ".auth/user.json");
