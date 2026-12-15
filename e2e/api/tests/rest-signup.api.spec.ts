@@ -3,7 +3,7 @@ import { faker } from "@faker-js/faker";
 import { API_BASE_URL } from "../config/env";
 import { test, expect } from "../fixtures/api-test-fixtures";
 
-import { getAuthHeaders } from "./test-helpers";
+import { getAuthHeaders, getSignupBypassHeader } from "./test-helpers";
 
 // Meets the accounts password policy: 8+ chars with upper, lower and a digit.
 const VALID_PASSWORD = "E2eTestPassw0rd";
@@ -11,13 +11,19 @@ const VALID_PASSWORD = "E2eTestPassw0rd";
 // A syntactically valid ULID, used to send one id without the other.
 const SAMPLE_ULID = "01jpagdy2t9srnkz60waes48jd";
 
+test.use({ trace: "off" });
+
 test.describe("POST /api/signup", () => {
   test("Signup with valid payload returns user info", async ({ request }) => {
     const name = `e2e-user-${faker.string.alphanumeric(8)}`;
     const email = `${name}@e2e-test.example.com`;
 
     const res = await request.post(`${API_BASE_URL}/api/signup`, {
-      headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+      headers: {
+        "Content-Type": "application/json",
+        ...getAuthHeaders(),
+        ...getSignupBypassHeader()
+      },
       data: {
         name,
         email,
@@ -38,7 +44,11 @@ test.describe("POST /api/signup", () => {
 
   test("Signup with empty body is rejected", async ({ request }) => {
     const res = await request.post(`${API_BASE_URL}/api/signup`, {
-      headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+      headers: {
+        "Content-Type": "application/json",
+        ...getAuthHeaders(),
+        ...getSignupBypassHeader()
+      },
       data: {}
     });
 
@@ -62,7 +72,11 @@ test.describe("POST /api/signup", () => {
       const email = `${name}@e2e-test.example.com`;
 
       const res = await request.post(`${API_BASE_URL}/api/signup`, {
-        headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+        headers: {
+          "Content-Type": "application/json",
+          ...getAuthHeaders(),
+          ...getSignupBypassHeader()
+        },
         data: { name, email, password: VALID_PASSWORD, ...extra }
       });
 
