@@ -1,6 +1,6 @@
 import { AppearanceNode } from "../types";
 
-import { DEFAULT_SELECTED_FEATURE_COLOR, SHADOWS } from "./constant";
+import { SHADOWS } from "./constant";
 
 export const threedtilesNodes: AppearanceNode[] = [
   {
@@ -25,7 +25,7 @@ export const threedtilesNodes: AppearanceNode[] = [
     id: "shadows",
     title: "Shadows",
     field: "select",
-    defaultValue: "disabled",
+    defaultValue: "enabled",
     valueOptions: SHADOWS
   },
   {
@@ -39,7 +39,7 @@ export const threedtilesNodes: AppearanceNode[] = [
     id: "selectedFeatureColor",
     title: "Selected Feature Color",
     field: "color",
-    defaultValue: DEFAULT_SELECTED_FEATURE_COLOR,
+    defaultValue: "",
     disableExpression: true,
     disableConditions: true
   },
