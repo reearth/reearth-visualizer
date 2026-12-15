@@ -1,7 +1,6 @@
 import { faker } from "@faker-js/faker";
 import { test, expect, BrowserContext, Page } from "@playwright/test";
 import { e2eProjectName } from "@utils/run-id";
-import { attachDiagnostics, probeAfterFailure } from "@utils/temp-diag"; // TEMP
 
 import { STORAGE_STATE } from "../../global-setup";
 import { AssetLayerCreatorPage } from "../../pages/assetLayerCreatorPage";
@@ -135,7 +134,6 @@ const NOTES_ITEMS = JSON.stringify({
 });
 
 test.describe.configure({ mode: "serial" });
-test.use({ trace: "on" }); // TEMP
 
 test.describe("Add Layer from CMS", () => {
   let context: BrowserContext;
@@ -147,11 +145,13 @@ test.describe("Add Layer from CMS", () => {
   let graphQLCalls: Record<string, number>;
 
   test.beforeAll(async ({ browser }) => {
+    // Some environments register a service worker (/sw.js). Requests it
+    // handles skip page.route(), so the mocks below would not apply.
     context = await createIAPContext(browser, REEARTH_WEB_E2E_BASEURL || "", {
-      storageState: STORAGE_STATE
+      storageState: STORAGE_STATE,
+      serviceWorkers: "block"
     });
     page = await context.newPage();
-    attachDiagnostics(page, "cms"); // TEMP
     dashBoardPage = new DashBoardPage(page);
     projectsPage = new ProjectsPage(page);
     projectScreen = new ProjectScreenPage(page);
@@ -231,7 +231,6 @@ test.describe("Add Layer from CMS", () => {
 
   // eslint-disable-next-line no-empty-pattern
   test.afterEach(async ({}, testInfo) => {
-    await probeAfterFailure(page, testInfo, [`${MOCK_HOST}/assets/roads.geojson`]); // TEMP
     const videoPath = await page.video()?.path();
     if (videoPath) {
       await testInfo.attach("video", {
