@@ -140,6 +140,7 @@ const AssetLayerCreator: FC<Props> = ({
                     "If Prioritize Performance is set to True, the Visualizer will prioritize performance. This layer will not use the Layer Style but instead will apply its own predefined style, which cannot be modified."
                   )}
                   value={prioritizePerformance}
+                  disabled={checking}
                   onChange={setPrioritizePerformance}
                   data-testid="asset-layer-creator-prioritize"
                   width={205}
@@ -152,6 +153,7 @@ const AssetLayerCreator: FC<Props> = ({
                     "When enabled, the simulation clock will be updated to the time interval defined in the CZML file once it is loaded. Warning: If multiple CZML layers with this option enabled are loaded, the final simulation time will be set by the last loaded layer."
                   )}
                   value={autoUpdateTime}
+                  disabled={checking}
                   onChange={setAutoUpdateTime}
                   data-testid="asset-layer-creator-auto-update-time"
                   width={205}
@@ -304,7 +306,9 @@ const AssetLayerCreator: FC<Props> = ({
           {checking && (
             <CheckWrapper data-testid="asset-layer-creator-checking">
               <Spinner />
-              {t("Checking the model")}
+              {tab === "cmsModels"
+                ? t("Checking the model")
+                : t("Checking the file")}
             </CheckWrapper>
           )}
           {addError && (
