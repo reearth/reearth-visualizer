@@ -113,7 +113,7 @@ const ProductsMenu: FC<ProductsMenuProps> = ({ workspaceId, onSelect }) => {
       title: t("Flow"),
       icon: "flowLogo",
       background: "#2D4536",
-      badge: t("Early access"),
+      badge: t("Early Access"),
       onNavigate: flowUrl ? () => openUrlInNewTab(flowUrl) : undefined
     }
   ];
@@ -303,15 +303,14 @@ const ProductButton = styled("button")(({ theme }) => ({
   }
 }));
 
-const Badge = styled("span")(({ theme }) => ({
+const Badge = styled("div")(({ theme }) => ({
   marginTop: -theme.spacing.smallest,
-  padding: `${theme.spacing.micro / 2}px ${theme.spacing.small}px`,
-  borderRadius: "99px",
-  backgroundColor: "#2F5E3D",
+  padding: `${theme.spacing.micro}px ${theme.spacing.small}px`,
+  borderRadius: theme.radius.small,
+  backgroundColor: "#1E5A35",
+  fontSize: theme.fonts.sizes.body,
+  fontWeight: theme.fonts.weight.medium,
   color: "#B9F0C8",
-  fontSize: 10,
-  lineHeight: "14px",
-  fontWeight: 500,
   whiteSpace: "nowrap"
 }));
 
