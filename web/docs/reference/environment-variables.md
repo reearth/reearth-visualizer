@@ -343,6 +343,24 @@ REEARTH_CMS_URL=https://cms.example.com
 
 **When to use**: Dev and production deployments
 
+### `REEARTH_FLOW_URL`
+
+URL of Re:Earth Flow's web app.
+
+**Type**: `string` (URL)
+
+**Required**: No
+
+**Example**:
+
+```bash
+REEARTH_FLOW_URL=https://flow.example.com
+```
+
+**Description**: Used by the Flow entry (marked "Early access") in the products menu, which opens the URL in a new tab. Set it on the Docker image for each environment; it is written to `flowUrl` in `reearth_config.json`. Without it, the Flow entry does nothing when clicked.
+
+**When to use**: Dev and production deployments
+
 ### `REEARTH_WEB_SENTRY_DSN`
 
 Sentry error tracking DSN.
