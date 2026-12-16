@@ -60,9 +60,12 @@ const PhotoOverlay: FC<PhotoOverlayProps> = ({
 
     if (!dataFeatureProperties) return;
 
-    cameraDurationRef.current =
+    // Negative durations make Cesium jump the camera while skipping the FOV animation
+    cameraDurationRef.current = Math.max(
+      0,
       nlsLayer?.photoOverlay?.processedProperty?.cameraDuration ??
-      DEFAULT_CAMERA_DURATION;
+        DEFAULT_CAMERA_DURATION
+    );
 
     return getPhotoOverlayValue(dataFeatureProperties);
   }, [preview, selectedLayer, selectedFeature, nlsLayers]);

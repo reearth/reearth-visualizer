@@ -6,7 +6,7 @@ import { useWorkspace } from "@reearth/services/state";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import useFileInput from "use-file-input";
 
-import { wmsLayersFromUrl } from "../UrlLayerCreator/utils";
+import { checkResponse, wmsLayersFromUrl } from "../UrlLayerCreator/utils";
 import { useLayerNames } from "../useLayerNames";
 
 import useCmsAssets from "./Cms/useCmsAssets";
@@ -119,8 +119,8 @@ export default ({ sceneId, origin, onClose, onSubmit }: Props) => {
     onLoadMore: source.loadMore
   });
 
-  // A CMS model is checked to serve GeoJSON before it's added, and a private
-  // CMS asset isn't added. Why is shown in the modal until dismissed or the
+  // A CMS model is checked to serve GeoJSON and a CZML asset to be loadable
+  // before it's added, and a private CMS asset isn't added. Why is shown in the modal until dismissed or the
   // selection changes.
   const [checking, setChecking] = useState(false);
   const [addIssue, setAddIssue] = useState<AddIssue>();
@@ -250,6 +250,9 @@ export default ({ sceneId, origin, onClose, onSubmit }: Props) => {
       ),
       private: t(
         "This asset is private in CMS, so it cannot be loaded on the map. Make it public in CMS to add it."
+      ),
+      invalidCzml: t(
+        'This file is not valid CZML. The data must be an array of packets whose first packet has "id": "document" and a "version" (e.g. "1.0").'
       )
     }),
     [t]
@@ -280,6 +283,26 @@ export default ({ sceneId, origin, onClose, onSubmit }: Props) => {
       setChecking(false);
       if (issue) {
         setAddIssue(issue);
+        return;
+      }
+    }
+    // Cesium fails to load CZML without a versioned "document" packet, and
+    // only says so in the console. An unreachable file is left to the map, as
+    // before.
+    if (selectedFormat === "czml") {
+      const controller = new AbortController();
+      checkAbortRef.current = controller;
+      setAddIssue(undefined);
+      setChecking(true);
+      const issue = await checkResponse(
+        selectedAsset.url,
+        "czml",
+        controller.signal
+      );
+      if (controller.signal.aborted) return;
+      setChecking(false);
+      if (issue?.reason === "invalidData") {
+        setAddIssue("invalidCzml");
         return;
       }
     }
