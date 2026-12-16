@@ -2,6 +2,46 @@
 
 All notable changes to this project will be documented in this file.
 
+## 1.0.0-beta.16.35 - 2026-12-16
+
+### Web
+
+#### 🔧 Bug Fixes
+
+- Change the cms icon color ([#2584](https://github.com/reearth/reearth-visualizer/pull/2584)) [`4ee673`](https://github.com/reearth/reearth-visualizer/commit/4ee673)
+- Show the Feature tab for GeoJSON layers drawn by Cesium [VIZ-DEV-396] ([#2577](https://github.com/reearth/reearth-visualizer/pull/2577)) [`e6a854`](https://github.com/reearth/reearth-visualizer/commit/e6a854)
+- Prevent negative Camera Duration on photo overlay ([#2573](https://github.com/reearth/reearth-visualizer/pull/2573)) [`7898ba`](https://github.com/reearth/reearth-visualizer/commit/7898ba)
+- Warn when a numeric style field is left empty [VIZ-DEV-385] ([#2568](https://github.com/reearth/reearth-visualizer/pull/2568)) [`8c684a`](https://github.com/reearth/reearth-visualizer/commit/8c684a)
+- Require version in CZML document packet check when adding layers ([#2567](https://github.com/reearth/reearth-visualizer/pull/2567)) [`ddd267`](https://github.com/reearth/reearth-visualizer/commit/ddd267)
+- Align 3D Tiles and model style defaults with rendering defa… ([#2574](https://github.com/reearth/reearth-visualizer/pull/2574)) [`984f27`](https://github.com/reearth/reearth-visualizer/commit/984f27)
+- Hide Terrain Cesium Ion fields when terrain is off [VIZ-DEV-382] ([#2564](https://github.com/reearth/reearth-visualizer/pull/2564)) [`fe6b04`](https://github.com/reearth/reearth-visualizer/commit/fe6b04)
+
+#### ✨ Refactor
+
+- Add the Flow icon and link ([#2582](https://github.com/reearth/reearth-visualizer/pull/2582)) [`659d80`](https://github.com/reearth/reearth-visualizer/commit/659d80)
+
+#### Miscellaneous Tasks
+
+- Bump version to 1.0.0-beta.16.35 ([#2583](https://github.com/reearth/reearth-visualizer/pull/2583)) [`4e58ee`](https://github.com/reearth/reearth-visualizer/commit/4e58ee)
+- Update @reearth&#x2F;core to 0.0.7-alpha.83 ([#2581](https://github.com/reearth/reearth-visualizer/pull/2581)) [`0f2945`](https://github.com/reearth/reearth-visualizer/commit/0f2945)
+
+### Server
+
+#### 🔧 Bug Fixes
+
+- Reject system extensions in personal plugins that set system: true [VIZ-DEV-395] ([#2576](https://github.com/reearth/reearth-visualizer/pull/2576)) [`fe581a`](https://github.com/reearth/reearth-visualizer/commit/fe581a)
+- Create missing MongoDB indexes and drop redundant ones [VIZ-DEV-288] ([#2543](https://github.com/reearth/reearth-visualizer/pull/2543)) [`a803d8`](https://github.com/reearth/reearth-visualizer/commit/a803d8)
+- Close &#x2F;api&#x2F;signup in deployments that set REEARTH_SIGNUPDISABLED ([#2575](https://github.com/reearth/reearth-visualizer/pull/2575)) [`8589bb`](https://github.com/reearth/reearth-visualizer/commit/8589bb)
+
+#### Miscellaneous Tasks
+
+- Bump klauspost&#x2F;compress to v1.20.2 ([#2578](https://github.com/reearth/reearth-visualizer/pull/2578)) [`3a21ad`](https://github.com/reearth/reearth-visualizer/commit/3a21ad)
+
+### Misc
+
+
+###
+
 ## 1.0.0-beta.16.34 - 2026-12-02
 
 ### Web
