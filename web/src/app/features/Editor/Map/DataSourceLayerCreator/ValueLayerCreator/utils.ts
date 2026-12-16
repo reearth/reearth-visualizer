@@ -43,12 +43,19 @@ const isGeoJson = (json: unknown) =>
   GEOJSON_TYPES.includes(json.type as string) &&
   (json.type !== "FeatureCollection" || Array.isArray(json.features));
 
-// An array of packet objects starting with the "document" packet. Other
-// packets' ids are optional (Cesium generates one when missing).
+// Cesium only loads CZML whose document packet has a "<Major>.<Minor>" version
+// string with major version 1 (CzmlDataSource processDocument).
+const isCzmlVersion = (version: unknown) =>
+  typeof version === "string" && /^1\.[^.]*$/.test(version);
+
+// An array of packet objects starting with the "document" packet, which must
+// carry a version. Other packets' ids are optional (Cesium generates one when
+// missing).
 const isCzml = (json: unknown) =>
   Array.isArray(json) &&
   isObject(json[0]) &&
   json[0].id === "document" &&
+  isCzmlVersion(json[0].version) &&
   json.every(isObject);
 
 // Well-formed XML whose root element is <kml>.
