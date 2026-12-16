@@ -27,6 +27,8 @@ import {
   useState
 } from "react";
 
+import { getSelectedFeature } from "./selectedFeature";
+
 type LayerProps = {
   sceneId: string;
   isVisualizerReady?: boolean;
@@ -210,25 +212,10 @@ export default function ({
     [nlsLayers, selectedLayer, handleLayerSelect, removeNLSLayer]
   );
 
-  const selectedFeature: SelectedFeature | undefined = useMemo(() => {
-    if (!selectedLayer?.computedFeature?.id) return;
-    const { id, geometry, properties } =
-      selectedLayer.layer?.config?.data?.type === "3dtiles" ||
-      selectedLayer.layer?.config?.data?.type === "osm-buildings" ||
-      selectedLayer.layer?.config?.data?.type === "google-photorealistic" ||
-      selectedLayer.layer?.config?.data?.type === "mvt"
-        ? selectedLayer.computedFeature
-        : (selectedLayer.computedLayer?.features?.find(
-            (f) => f.id === selectedLayer.computedFeature?.id
-          ) ?? {});
-
-    if (!id) return;
-    return {
-      id,
-      geometry,
-      properties
-    };
-  }, [selectedLayer]);
+  const selectedFeature: SelectedFeature | undefined = useMemo(
+    () => getSelectedFeature(selectedLayer),
+    [selectedLayer]
+  );
 
   const handleLayerAdd = useCallback(
     async (inp: LayerAddProps) => {
