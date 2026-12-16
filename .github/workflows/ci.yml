@@ -17,15 +17,15 @@ jobs:
       version_bump_only: ${{ steps.non_version_bump.outputs.any_modified == 'false' }}
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@46b06cea07f9e64621fdf066ba77ac6915163d43 # v2.22.3
+        uses: step-security/harden-runner@v2.22.3
         with:
           egress-policy: audit
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
       - name: changed files for web
         id: web
-        uses: step-security/changed-files@2e07db73e5ccdb319b9a6c7766bd46d39d304bad # v47.0.5
+        uses: step-security/changed-files@v47.0.5
         with:
           files: |
             web/
@@ -36,7 +36,7 @@ jobs:
 
       - name: changed files for server
         id: server
-        uses: step-security/changed-files@2e07db73e5ccdb319b9a6c7766bd46d39d304bad # v47.0.5
+        uses: step-security/changed-files@v47.0.5
         with:
           files: |
             server/
@@ -47,7 +47,7 @@ jobs:
 
       - name: changed files for e2e
         id: e2e
-        uses: step-security/changed-files@2e07db73e5ccdb319b9a6c7766bd46d39d304bad # v47.0.5
+        uses: step-security/changed-files@v47.0.5
         with:
           files: |
             e2e/
@@ -55,7 +55,7 @@ jobs:
 
       - name: changed files excluding version bump files
         id: non_version_bump
-        uses: step-security/changed-files@2e07db73e5ccdb319b9a6c7766bd46d39d304bad # v47.0.5
+        uses: step-security/changed-files@v47.0.5
         with:
           files_ignore: |
             web/package.json
@@ -80,7 +80,7 @@ jobs:
     if: ${{ !failure() }}
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@46b06cea07f9e64621fdf066ba77ac6915163d43 # v2.22.3
+        uses: step-security/harden-runner@v2.22.3
         with:
           egress-policy: audit
       - run: echo OK
@@ -174,10 +174,10 @@ jobs:
       pull-requests: write
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@46b06cea07f9e64621fdf066ba77ac6915163d43 # v2.22.3
+        uses: step-security/harden-runner@v2.22.3
         with:
           egress-policy: audit
-      - uses: reearth/actions/deploy-cloud-run-with-tag@aa5f70528d1adbe1047d282c4f47ea64ff8014d0 # main
+      - uses: reearth/actions/deploy-cloud-run-with-tag@main
         id: deploy
         with:
           image: "${{ secrets.WEB_IMAGE_BASE }}:${{ needs.build-prepare-pr.outputs.sha_short }}"

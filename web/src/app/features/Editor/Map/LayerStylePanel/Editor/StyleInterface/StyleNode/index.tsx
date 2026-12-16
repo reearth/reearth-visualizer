@@ -55,6 +55,24 @@ const StyleNodeComp: FC<Props> = ({ node, editMode, onUpdate, onDelete }) => {
 
   const t = useT();
 
+  // Emptying a number field is allowed and saves "". These fields then render
+  // in a way the user may not expect, so the Value tab explains it.
+  const emptyWarning = useMemo(() => {
+    const warnings: Record<string, string> = {
+      "marker.pointSize": t(
+        'Left empty: hidden if Height Reference is "none", 1 px otherwise.'
+      ),
+      "marker.far": t(
+        "Left empty: counts as 0, so the marker is hidden when Near is set."
+      ),
+      "polyline.strokeWidth": t(
+        "Left empty: no line unless Clamp To Ground is on."
+      ),
+      "model.maximumScale": t("Left empty: the model is hidden.")
+    };
+    return warnings[`${node.type}.${node.id}`];
+  }, [node.type, node.id, t]);
+
   const optionsMenu = useMemo(() => {
     return [
       {
@@ -142,6 +160,7 @@ const StyleNodeComp: FC<Props> = ({ node, editMode, onUpdate, onDelete }) => {
             value={node.value as StyleSimpleValue}
             valueOptions={valueOptions}
             editMode={editMode}
+            emptyWarning={emptyWarning}
             onUpdate={handleValueUpdate}
             data-testid={`style-node-value-tab-${node.id}`}
           />
