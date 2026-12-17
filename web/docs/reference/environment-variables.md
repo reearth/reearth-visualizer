@@ -361,6 +361,24 @@ REEARTH_FLOW_URL=https://flow.example.com
 
 **When to use**: Dev and production deployments
 
+### `REEARTH_FEEDBACK_URL`
+
+URL of the feedback form.
+
+**Type**: `string` (URL)
+
+**Required**: No
+
+**Example**:
+
+```bash
+REEARTH_FEEDBACK_URL=https://feedback.example.com
+```
+
+**Description**: Used by the "Share Feedback" entry in the avatar menu, which opens the URL in a new tab. Set it on the Docker image for each environment; it is written to `feedbackUrl` in `reearth_config.json`. Without it, the "Share Feedback" entry is hidden.
+
+**When to use**: Dev and production deployments
+
 ### `REEARTH_WEB_SENTRY_DSN`
 
 Sentry error tracking DSN.
