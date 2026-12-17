@@ -157,6 +157,8 @@ const TIMEOUT_MS = 15000;
 // Enough of the body to spot empty or corrupt data without downloading large
 // files twice (once here, once by the map).
 const SAMPLE_BYTES = 64 * 1024;
+// How far past the sample `enough` is checked, as each check rescans the text.
+const MAX_SAMPLE_BYTES = 1024 * 1024;
 
 // Tile templates are filled in, and WMS asks for its capabilities since the
 // bare endpoint may not answer.
@@ -177,12 +179,20 @@ const requestUrl = (url: string, format: UrlFormat): string => {
   return url;
 };
 
-const readSample = async (res: Response) => {
+// Reads the first SAMPLE_BYTES of the body, and past them (up to
+// MAX_SAMPLE_BYTES) until `enough` holds for the text read so far.
+const readSample = async (
+  res: Response,
+  enough: (text: string) => boolean = () => true
+) => {
   const reader = res.body?.getReader();
   const decoder = new TextDecoder();
   let text = "";
   let size = 0;
-  while (reader && size < SAMPLE_BYTES) {
+  while (
+    reader &&
+    (size < SAMPLE_BYTES || (size < MAX_SAMPLE_BYTES && !enough(text)))
+  ) {
     const { done, value } = await reader.read();
     if (done) return { text, complete: true };
     size += value.length;
@@ -203,6 +213,11 @@ const parseJson = (text: string): unknown => {
 const isObject = (v: unknown): v is Record<string, unknown> =>
   !!v && typeof v === "object" && !Array.isArray(v);
 
+// Cesium only loads CZML whose document packet has a "<Major>.<Minor>" version
+// string with major version 1 (CzmlDataSource processDocument).
+const isCzmlVersion = (version: unknown) =>
+  typeof version === "string" && /^1\.[^.]*$/.test(version);
+
 // The structure each JSON format requires at the top level of a complete
 // document. The GeoJSON loader reads only a Feature or FeatureCollection.
 const JSON_STRUCTURE: Record<
@@ -213,9 +228,13 @@ const JSON_STRUCTURE: Record<
     isObject(json) &&
     (json.type === "Feature" ||
       (json.type === "FeatureCollection" && Array.isArray(json.features))),
-  // An array of packets starting with the "document" packet.
+  // An array of packets starting with the "document" packet, which Cesium
+  // requires to carry a version.
   czml: (json) =>
-    Array.isArray(json) && isObject(json[0]) && json[0].id === "document",
+    Array.isArray(json) &&
+    isObject(json[0]) &&
+    json[0].id === "document" &&
+    isCzmlVersion(json[0].version),
   // https://github.com/CesiumGS/3d-tiles/blob/main/specification/schema/tileset.schema.json
   "3dtiles": (json) =>
     isObject(json) &&
@@ -224,11 +243,48 @@ const JSON_STRUCTURE: Record<
     isObject(json.root)
 };
 
-// The same checks on a truncated sample, which can't be parsed.
-const JSON_PREFIX: Record<"geojson" | "czml" | "3dtiles", RegExp> = {
-  geojson: /^\{[\s\S]*"type"\s*:\s*"(Feature|FeatureCollection)"/,
-  czml: /^\[\s*\{[\s\S]*"id"\s*:\s*"document"/,
-  "3dtiles": /^\{[\s\S]*"asset"\s*:/
+// The first element of a JSON array, when it is an object: its text once it
+// ends within `text`, or undefined while it doesn't. Null when `text` doesn't
+// start with an array whose first element is an object.
+const firstArrayObject = (input: string): string | null | undefined => {
+  const text = input.replace(/^\uFEFF/, "").trimStart();
+  const start = text.match(/^\[\s*\{/)?.[0].length;
+  if (!start) return null;
+  let depth = 1;
+  let inString = false;
+  for (let i = start; i < text.length; i++) {
+    const ch = text[i];
+    if (inString) {
+      if (ch === "\\") i++;
+      else if (ch === '"') inString = false;
+    } else if (ch === '"') inString = true;
+    else if (ch === "{" || ch === "[") depth++;
+    else if ((ch === "}" || ch === "]") && --depth === 0)
+      return text.slice(start - 1, i + 1);
+  }
+  return undefined;
+};
+
+// The same checks on a truncated sample, which can't be parsed as a whole.
+const JSON_PREFIX: Record<
+  "geojson" | "czml" | "3dtiles",
+  (body: string) => boolean
+> = {
+  geojson: (body) =>
+    /^\{[\s\S]*"type"\s*:\s*"(Feature|FeatureCollection)"/.test(body),
+  // The sample is read until the document packet ends (see checkResponse), so
+  // the packet is parsed and its version checked as decoded JSON.
+  czml: (body) => {
+    const first = firstArrayObject(body);
+    if (!first) return false;
+    const packet = parseJson(first);
+    return (
+      isObject(packet) &&
+      packet.id === "document" &&
+      isCzmlVersion(packet.version)
+    );
+  },
+  "3dtiles": (body) => /^\{[\s\S]*"asset"\s*:/.test(body)
 };
 
 // Whether the sampled body plausibly holds data of the given format. When the
@@ -246,7 +302,7 @@ const looksValid = (
     case "3dtiles":
       return complete
         ? JSON_STRUCTURE[format](parseJson(body))
-        : JSON_PREFIX[format].test(body);
+        : JSON_PREFIX[format](body);
     case "kml":
       // KMZ is a zip archive ("PK" signature).
       return body.startsWith("PK") || /<kml[\s>]/i.test(body);
@@ -279,9 +335,17 @@ export const checkResponse = async (
         ? undefined
         : { reason: "unreachable" };
     }
-    return looksValid(format, await readSample(res))
-      ? undefined
-      : { reason: "invalidData" };
+    // CZML is read until its first packet ends, so the document packet's
+    // version can be checked even when the packet is larger than the sample.
+    // A body that breaks off is invalid rather than unreachable, which the
+    // asset creator would let through unchecked.
+    const sample = await readSample(
+      res,
+      format === "czml"
+        ? (text) => firstArrayObject(text) !== undefined
+        : undefined
+    ).catch(() => ({ text: "", complete: false }));
+    return looksValid(format, sample) ? undefined : { reason: "invalidData" };
   } catch {
     return { reason: "unreachable" };
   }
