@@ -22,6 +22,7 @@ import {
 } from "@pages/pluginFixturePage";
 import { test as setup } from "@playwright/test";
 import { createIAPContext } from "@utils/iap-auth";
+import { e2eProjectName } from "@utils/run-id";
 
 import { STORAGE_STATE } from "@/global-setup";
 
@@ -43,7 +44,9 @@ setup("install shared plugin zip and widget", async ({ browser, request }) => {
     const fixture = new PluginFixturePage(page, client);
 
     // Step 1: create the shared project and scene
-    const ids = await fixture.createProjectAndScene("e2e-plugin-api-shared");
+    const ids = await fixture.createProjectAndScene(
+      e2eProjectName("plugin-api-shared")
+    );
 
     // Step 2: upload the unified plugin zip (all API extensions in one widget)
     await fixture.uploadPluginZip(ids.projectId);

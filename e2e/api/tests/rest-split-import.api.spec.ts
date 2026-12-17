@@ -1,5 +1,6 @@
 import { faker } from "@faker-js/faker";
 
+import { e2eProjectName } from "../../utils/run-id";
 import { API_BASE_URL } from "../config/env";
 import { test, expect } from "../fixtures/api-test-fixtures";
 import {
@@ -66,7 +67,7 @@ test.describe("POST /api/split-import — chunked project import", () => {
       input: {
         workspaceId,
         visualizer: "CESIUM",
-        name: `e2e-split-import ${faker.string.alphanumeric(6)}`,
+        name: e2eProjectName(`split-import ${faker.string.alphanumeric(6)}`),
         coreSupport: true
       }
     });
