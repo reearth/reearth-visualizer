@@ -8,6 +8,6 @@ export type ProjectProps = {
   projectVisibility?: boolean;
   onProjectOpen?: () => void;
   onProjectSelect?: (e?: MouseEvent<Element>, projectId?: string) => void;
-  onProjectUpdate?: (project: ProjectType, projectId: string) => void;
+  onProjectUpdate?: (project: Partial<ProjectType>, projectId: string) => void;
   onProjectRemove?: (projectId?: string) => Promise<boolean>;
 };
