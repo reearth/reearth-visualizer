@@ -208,7 +208,7 @@ All UI interactions should go through POM classes in `pages/`. Avoid writing raw
 - The workspace is shared by every run at the same time (CI jobs of other PRs, local runs), so cleanup must never touch the projects of other runs.
 - `global-teardown.ts` deletes only this run's projects (`e2e-<runId>-*`)
 - `cleanupStaleE2eProjects()` and `cleanupRecycleBin()` run in global setup and delete only projects not updated for 3 hours (leftovers from crashed runs)
-- Recycle bin auto-cleared when count ≥ 16 (prevents recycle bin test failures)
+- Global setup also clears stale projects from the recycle bin (same 3-hour rule), so leftovers of crashed runs do not pile up there. A run never clears a recent project, because it may belong to a run in parallel
 - Always use `faker` for unique project names/aliases — never hardcode
 - Every test that creates data must clean up in `afterAll`
 

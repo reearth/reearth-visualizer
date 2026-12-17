@@ -10,6 +10,7 @@ import {
   GET_PROJECTS,
   GET_DELETED_PROJECTS
 } from "./api/graphql/queries";
+import { getOSSClient } from "./utils/project-cleanup";
 import { RUN_PROJECT_PREFIX } from "./utils/run-id";
 
 // Only this run's projects. The workspace is shared with other runs that may
@@ -69,7 +70,11 @@ async function globalTeardown(_config: FullConfig) {
   });
   if (!ctx) return;
   try {
-    const client = new GraphQLClient(ctx, auth.token, auth.extraHeaders);
+    // Same API the web under test uses (e.g. OSS API behind a PR preview),
+    // like global setup cleanup. Otherwise this run's projects would be missed.
+    const client =
+      (await getOSSClient(ctx)) ??
+      new GraphQLClient(ctx, auth.token, auth.extraHeaders);
 
     const { data: meData } = await client.query<{
       me: { myWorkspaceId: string };
@@ -89,16 +94,30 @@ async function globalTeardown(_config: FullConfig) {
       p.name.startsWith(E2E_PROJECT_PREFIX)
     );
 
-    // Collect soft-deleted e2e projects (recycle bin)
-    const { data: deletedData } = await client
-      .query<{
-        deletedProjects: { nodes: { id: string; name: string }[] };
-      }>(GET_DELETED_PROJECTS, { workspaceId })
-      .catch(() => ({ data: { deletedProjects: { nodes: [] } } }));
-
-    const deletedProjects = deletedData.deletedProjects.nodes.filter((p) =>
-      p.name.startsWith(E2E_PROJECT_PREFIX)
-    );
+    // Collect soft-deleted e2e projects (recycle bin), paginating through all pages
+    const deletedProjects: { id: string; name: string }[] = [];
+    let cursor: string | null = null;
+    do {
+      const res: {
+        data: {
+          deletedProjects: {
+            pageInfo: { hasNextPage: boolean; endCursor: string | null };
+            nodes: { id: string; name: string }[];
+          };
+        };
+      } = await client.query(GET_DELETED_PROJECTS, {
+        workspaceId,
+        pagination: { first: 100, ...(cursor ? { after: cursor } : {}) }
+      });
+      deletedProjects.push(
+        ...res.data.deletedProjects.nodes.filter((p) =>
+          p.name.startsWith(E2E_PROJECT_PREFIX)
+        )
+      );
+      cursor = res.data.deletedProjects.pageInfo.hasNextPage
+        ? res.data.deletedProjects.pageInfo.endCursor
+        : null;
+    } while (cursor);
 
     const all = [...activeProjects, ...deletedProjects];
 
