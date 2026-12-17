@@ -34,20 +34,31 @@ func accessLogFields(ctx context.Context) []any {
 		"operation_name", opCtx.OperationName,
 		"operation_type", string(opCtx.Operation.Operation),
 	}
-	if ws := workspaceIDFromVariables(opCtx.Variables); ws != "" {
-		fields = append(fields, "workspace_id", ws)
+	for _, f := range accessLogIDFields {
+		if v := idFromVariables(opCtx.Variables, f.variable); v != "" {
+			fields = append(fields, f.field, v)
+		}
 	}
 	return fields
 }
 
-func workspaceIDFromVariables(vars map[string]any) string {
-	if ws, ok := vars["workspaceId"].(string); ok {
-		return ws
+var accessLogIDFields = []struct {
+	variable string
+	field    string
+}{
+	{"workspaceId", "workspace_id"},
+	{"projectId", "project_id"},
+	{"sceneId", "scene_id"},
+}
+
+func idFromVariables(vars map[string]any, key string) string {
+	if v, ok := vars[key].(string); ok {
+		return v
 	}
 	for _, v := range vars {
 		if input, ok := v.(map[string]any); ok {
-			if ws, ok := input["workspaceId"].(string); ok {
-				return ws
+			if id, ok := input[key].(string); ok {
+				return id
 			}
 		}
 	}

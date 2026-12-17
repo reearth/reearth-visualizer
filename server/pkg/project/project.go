@@ -34,6 +34,7 @@ type Project struct {
 	publishmentStatus PublishmentStatus
 	publishedAt       time.Time
 	firstPublishedAt  *time.Time
+	firstPublishedBy  string
 	publicTitle       string
 	publicDescription string
 	publicImage       string
@@ -232,6 +233,10 @@ func (p *Project) FirstPublishedAt() *time.Time {
 	return p.firstPublishedAt
 }
 
+func (p *Project) FirstPublishedBy() string {
+	return p.firstPublishedBy
+}
+
 func (p *Project) PublicTitle() string {
 	return p.publicTitle
 }
@@ -280,9 +285,10 @@ func (p *Project) UpdatePublishmentStatus(publishmentStatus PublishmentStatus) {
 	p.publishmentStatus = publishmentStatus
 }
 
-func (p *Project) SetPublishedAt(publishedAt time.Time) {
+func (p *Project) SetPublishedAt(publishedAt time.Time, publishedBy string) {
 	if p.firstPublishedAt == nil && p.publishedAt.IsZero() {
 		p.firstPublishedAt = &publishedAt
+		p.firstPublishedBy = publishedBy
 	}
 	p.publishedAt = publishedAt
 }

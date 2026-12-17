@@ -33,6 +33,7 @@ type Story struct {
 	status            PublishmentStatus
 	publishedAt       *time.Time
 	firstPublishedAt  *time.Time
+	firstPublishedBy  string
 	publicTitle       string
 	publicDescription string
 	publicImage       string
@@ -166,6 +167,10 @@ func (s *Story) FirstPublishedAt() *time.Time {
 	return s.firstPublishedAt
 }
 
+func (s *Story) FirstPublishedBy() string {
+	return s.firstPublishedBy
+}
+
 func (s *Story) IsBasicAuthActive() bool {
 	return s.isBasicAuthActive
 }
@@ -220,9 +225,10 @@ func (s *Story) UpdatePublishmentStatus(status PublishmentStatus) {
 	s.status = status
 }
 
-func (s *Story) SetPublishedAt(now time.Time) {
+func (s *Story) SetPublishedAt(now time.Time, publishedBy string) {
 	if s.firstPublishedAt == nil && s.publishedAt == nil {
 		s.firstPublishedAt = &now
+		s.firstPublishedBy = publishedBy
 	}
 	s.publishedAt = &now
 }

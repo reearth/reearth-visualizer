@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/url"
 	"path"
+	"reflect"
 	"slices"
 	"strings"
 	"time"
@@ -642,10 +643,12 @@ func (i *Project) Update(ctx context.Context, p interfaces.UpdateProjectParam, o
 		}
 	}
 
-	currentTime := time.Now().UTC()
-	prj.SetUpdatedAt(currentTime)
-	if actor := operatorUserID(operator); actor != "" {
-		prj.SetUpdatedBy(actor)
+	if !isStarOnlyUpdate(p) {
+		currentTime := time.Now().UTC()
+		prj.SetUpdatedAt(currentTime)
+		if actor := operatorUserID(operator); actor != "" {
+			prj.SetUpdatedBy(actor)
+		}
 	}
 
 	if err := i.projectRepo.Save(ctx, prj); err != nil {
@@ -654,6 +657,10 @@ func (i *Project) Update(ctx context.Context, p interfaces.UpdateProjectParam, o
 
 	tx.Commit()
 	return prj, nil
+}
+
+func isStarOnlyUpdate(p interfaces.UpdateProjectParam) bool {
+	return p.Starred != nil && reflect.DeepEqual(p, interfaces.UpdateProjectParam{ID: p.ID, Starred: p.Starred})
 }
 
 func (i *Project) UpdateVisibility(ctx context.Context, pid id.ProjectID, visibility string, operator *usecase.Operator) (*project.Project, error) {
@@ -952,7 +959,7 @@ func (i *Project) Publish(ctx context.Context, params interfaces.PublishProjectP
 		if err := i.uploadPublishScene(ctx, prj, sc, op); err != nil {
 			return nil, err
 		}
-		prj.SetPublishedAt(time.Now())
+		prj.SetPublishedAt(time.Now(), operatorUserID(op))
 	}
 
 	// A publishment status change counts as an update, whether the project is

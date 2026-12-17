@@ -113,6 +113,11 @@ func (b *StoryBuilder) FirstPublishedAt(t *time.Time) *StoryBuilder {
 	return b
 }
 
+func (b *StoryBuilder) FirstPublishedBy(u string) *StoryBuilder {
+	b.s.firstPublishedBy = u
+	return b
+}
+
 func (b *StoryBuilder) PublicTitle(title string) *StoryBuilder {
 	b.s.publicTitle = title
 	return b

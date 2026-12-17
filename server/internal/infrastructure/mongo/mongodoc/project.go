@@ -32,6 +32,7 @@ type ProjectDocument struct {
 	PublishmentStatus string
 	PublishedAt       time.Time
 	FirstPublishedAt  *time.Time
+	FirstPublishedBy  string
 	PublicTitle       string
 	PublicDescription string
 	PublicImage       string
@@ -81,6 +82,7 @@ func NewProject(p *project.Project) (*ProjectDocument, string) {
 		PublishmentStatus: string(p.PublishmentStatus()),
 		PublishedAt:       p.PublishedAt(),
 		FirstPublishedAt:  p.FirstPublishedAt(),
+		FirstPublishedBy:  p.FirstPublishedBy(),
 		PublicTitle:       p.PublicTitle(),
 		PublicDescription: p.PublicDescription(),
 		PublicImage:       p.PublicImage(),
@@ -137,6 +139,7 @@ func (d *ProjectDocument) Model() (*project.Project, error) {
 		PublishmentStatus(project.PublishmentStatus(d.PublishmentStatus)).
 		PublishedAt(d.PublishedAt).
 		FirstPublishedAt(d.FirstPublishedAt).
+		FirstPublishedBy(d.FirstPublishedBy).
 		PublicTitle(d.PublicTitle).
 		PublicDescription(d.PublicDescription).
 		PublicImage(d.PublicImage).

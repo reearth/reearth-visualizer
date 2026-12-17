@@ -113,14 +113,16 @@ func TestStory_SetPublishedAt_KeepsFirstPublishedAt(t *testing.T) {
 	s := &Story{}
 	assert.Nil(t, s.FirstPublishedAt())
 
-	s.SetPublishedAt(first)
+	s.SetPublishedAt(first, "publisher")
 	assert.Equal(t, first, *s.PublishedAt())
 	assert.Equal(t, first, *s.FirstPublishedAt())
+	assert.Equal(t, "publisher", s.FirstPublishedBy())
 
 	// A republish moves PublishedAt but keeps the first publish time.
-	s.SetPublishedAt(second)
+	s.SetPublishedAt(second, "other")
 	assert.Equal(t, second, *s.PublishedAt())
 	assert.Equal(t, first, *s.FirstPublishedAt())
+	assert.Equal(t, "publisher", s.FirstPublishedBy())
 }
 
 func TestStory_SetPublishedAt_DoesNotBackfillFirstPublishedAtForLegacyStory(t *testing.T) {
@@ -130,7 +132,8 @@ func TestStory_SetPublishedAt_DoesNotBackfillFirstPublishedAtForLegacyStory(t *t
 	s := &Story{publishedAt: &legacyPublishedAt}
 	assert.Nil(t, s.FirstPublishedAt())
 
-	s.SetPublishedAt(republishedAt)
+	s.SetPublishedAt(republishedAt, "other")
 	assert.Equal(t, republishedAt, *s.PublishedAt())
 	assert.Nil(t, s.FirstPublishedAt(), "a republish of a story published before firstPublishedAt existed must not fabricate a first-publish time")
+	assert.Empty(t, s.FirstPublishedBy())
 }

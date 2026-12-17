@@ -67,8 +67,34 @@ func TestAccessLogger_Mutation(t *testing.T) {
 
 	assert.Contains(t, out, "UpdateProject")
 	assert.Contains(t, out, "mutation")
+	assert.Contains(t, out, "project_id")
+	assert.Contains(t, out, "p-1")
 	assert.NotContains(t, out, "workspace_id")
 	assert.NotContains(t, out, "secret-name")
+}
+
+func TestAccessLogger_GetProject(t *testing.T) {
+	ctx := adapter.AttachUser(context.Background(), testAccessLogUser())
+	ctx = withOperation(ctx, "GetProject", ast.Query, map[string]any{"projectId": "p-1"})
+
+	out := runAccessLogger(ctx)
+
+	assert.Contains(t, out, "project_id")
+	assert.Contains(t, out, "p-1")
+	assert.NotContains(t, out, "scene_id")
+	assert.NotContains(t, out, "workspace_id")
+}
+
+func TestAccessLogger_GetScene(t *testing.T) {
+	ctx := adapter.AttachUser(context.Background(), testAccessLogUser())
+	ctx = withOperation(ctx, "GetScene", ast.Query, map[string]any{"sceneId": "s-1", "lang": "ja"})
+
+	out := runAccessLogger(ctx)
+
+	assert.Contains(t, out, "scene_id")
+	assert.Contains(t, out, "s-1")
+	assert.NotContains(t, out, "project_id")
+	assert.NotContains(t, out, "workspace_id")
 }
 
 func TestAccessLogger_SkipsUnauthenticated(t *testing.T) {
@@ -83,21 +109,24 @@ func TestAccessLogFields_NoOperationContext(t *testing.T) {
 	assert.Nil(t, accessLogFields(ctx))
 }
 
-func TestWorkspaceIDFromVariables(t *testing.T) {
+func TestIDFromVariables(t *testing.T) {
 	tests := []struct {
 		name string
 		vars map[string]any
+		key  string
 		want string
 	}{
-		{"top level", map[string]any{"workspaceId": "ws-1"}, "ws-1"},
-		{"inside input", map[string]any{"input": map[string]any{"workspaceId": "ws-2"}}, "ws-2"},
-		{"missing", map[string]any{"projectId": "p-1"}, ""},
-		{"not a string", map[string]any{"workspaceId": 1}, ""},
-		{"nil", nil, ""},
+		{"top level", map[string]any{"workspaceId": "ws-1"}, "workspaceId", "ws-1"},
+		{"inside input", map[string]any{"input": map[string]any{"workspaceId": "ws-2"}}, "workspaceId", "ws-2"},
+		{"project top level", map[string]any{"projectId": "p-1"}, "projectId", "p-1"},
+		{"scene inside input", map[string]any{"input": map[string]any{"sceneId": "s-1"}}, "sceneId", "s-1"},
+		{"missing", map[string]any{"projectId": "p-1"}, "workspaceId", ""},
+		{"not a string", map[string]any{"workspaceId": 1}, "workspaceId", ""},
+		{"nil", nil, "workspaceId", ""},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			assert.Equal(t, tt.want, workspaceIDFromVariables(tt.vars))
+			assert.Equal(t, tt.want, idFromVariables(tt.vars, tt.key))
 		})
 	}
 }

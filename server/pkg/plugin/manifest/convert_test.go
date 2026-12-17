@@ -55,6 +55,7 @@ func TestManifest(t *testing.T) {
 	a := "aaa"
 	d := "ddd"
 	r := "rrr"
+	sceneID := id.NewSceneID().Ref()
 
 	tests := []struct {
 		name     string
@@ -171,6 +172,37 @@ func TestManifest(t *testing.T) {
 				Schema:          nil,
 			},
 			err: "invalid manifest: ext (cesium): visualizer missing",
+		},
+		{
+			name: "fail personal plugin with system true - visualizer extension",
+			root: &Root{
+				Name:    "personal",
+				ID:      "personal",
+				System:  true,
+				Version: "1.0.0",
+				Extensions: []Extension{{
+					ID:         "cesium",
+					Type:       "visualizer",
+					Visualizer: &cesium,
+				}},
+			},
+			scene: sceneID,
+			err:   "invalid manifest: ext (cesium).build: cannot build system extension",
+		},
+		{
+			name: "fail personal plugin with system true - infobox extension",
+			root: &Root{
+				Name:    "personal",
+				ID:      "personal",
+				System:  true,
+				Version: "1.0.0",
+				Extensions: []Extension{{
+					ID:   "infobox",
+					Type: "infobox",
+				}},
+			},
+			scene: sceneID,
+			err:   "invalid manifest: ext (infobox).build: cannot build system extension",
 		},
 		{
 			name: "fail invalid manifest - id",

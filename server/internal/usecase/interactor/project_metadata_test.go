@@ -21,6 +21,7 @@ func createNewProjectMetadataUC(client *mongox.Client) *ProjectMetadata {
 	return &ProjectMetadata{
 		commonSceneLock:     commonSceneLock{sceneLockRepo: mongo.NewSceneLock(client)},
 		projectMetadataRepo: mongo.NewProjectMetadata(client),
+		projectRepo:         mongo.NewProject(client),
 		transaction:         client.Transaction(),
 	}
 }

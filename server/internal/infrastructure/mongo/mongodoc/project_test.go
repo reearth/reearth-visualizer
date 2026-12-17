@@ -57,14 +57,17 @@ func TestProjectDocument_FirstPublishedAt_RoundTrip(t *testing.T) {
 		NewID().
 		Workspace(accountsID.NewWorkspaceID()).
 		FirstPublishedAt(&first).
+		FirstPublishedBy("publisher").
 		MustBuild()
 
 	doc, _ := NewProject(p)
 	assert.Equal(t, &first, doc.FirstPublishedAt)
+	assert.Equal(t, "publisher", doc.FirstPublishedBy)
 
 	got, err := doc.Model()
 	assert.NoError(t, err)
 	assert.Equal(t, &first, got.FirstPublishedAt())
+	assert.Equal(t, "publisher", got.FirstPublishedBy())
 }
 
 func TestProjectDocument_FirstPublishedAt_NilForLegacy(t *testing.T) {
@@ -81,4 +84,5 @@ func TestProjectDocument_FirstPublishedAt_NilForLegacy(t *testing.T) {
 	got, err := doc.Model()
 	assert.NoError(t, err)
 	assert.Nil(t, got.FirstPublishedAt())
+	assert.Empty(t, got.FirstPublishedBy())
 }

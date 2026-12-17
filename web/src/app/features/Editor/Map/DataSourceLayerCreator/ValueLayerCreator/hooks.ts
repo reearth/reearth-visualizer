@@ -62,7 +62,7 @@ export default ({ sceneId, onClose, onSubmit }: Props) => {
               )
             : selected === "czml"
               ? t(
-                  'Invalid CZML: the data must be an array of packets whose first packet has "id": "document".'
+                  'Invalid CZML: the data must be an array of packets whose first packet has "id": "document" and a "version" (e.g. "1.0").'
                 )
               : t("Invalid KML: missing <kml> root element or invalid XML.");
       }

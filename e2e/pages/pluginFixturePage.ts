@@ -21,6 +21,8 @@ const PLUGIN_ZIP = path.join(
 
 const MODAL_IFRAME_SELECTOR = ".zushi-modal-surface-container iframe";
 
+const POPUP_IFRAME_SELECTOR = ".zushi-popup-surface-container iframe";
+
 const SHARED_STATE_PATH = path.join(__dirname, "../.auth/plugin-project.json");
 
 export type ProjectIds = {
@@ -86,6 +88,37 @@ export class PluginFixturePage {
    */
   get iframe(): FrameLocator {
     return this.ui.frameLocator(".zushi-ui-surface-container iframe");
+  }
+
+  /** The iframe of the plugin popup surface (reearth.popup.show). */
+  get popupIframe(): FrameLocator {
+    return this.ui.frameLocator(POPUP_IFRAME_SELECTOR);
+  }
+
+  /**
+   * The popup surface iframe element on the host page (not its content).
+   * Closing a popup clears the content, so assert on this to know the
+   * surface itself is hidden.
+   */
+  get popupFrameElement(): Locator {
+    return this.ui.locator(POPUP_IFRAME_SELECTOR);
+  }
+
+  /** The element in the popup content that shows the last message it received. */
+  get popupReceivedMessage(): Locator {
+    return this.popupIframe.locator("#popup-received");
+  }
+
+  /** Clicks a button in the plugin widget iframe. */
+  async clickPopupWidgetButton(name: string): Promise<void> {
+    await this.iframe.getByRole("button", { name }).click();
+  }
+
+  /** How many popup close events the plugin has received (shown by the widget). */
+  async popupClosedCount(): Promise<number> {
+    return Number(
+      await this.iframe.locator("#popup-closed-count").textContent()
+    );
   }
 
   /** The iframe of the plugin modal surface (reearth.modal.show). */

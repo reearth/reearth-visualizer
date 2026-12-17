@@ -433,7 +433,7 @@ func (i *Storytelling) Publish(ctx context.Context, inp interfaces.PublishStoryI
 		if err := i.uploadPublishStory(ctx, story, op); err != nil {
 			return nil, err
 		}
-		story.SetPublishedAt(time.Now())
+		story.SetPublishedAt(time.Now(), operatorUserID(op))
 	}
 
 	// Phase 3: short transaction containing only the DB saves, with retry on
