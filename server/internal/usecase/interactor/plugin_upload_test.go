@@ -13,8 +13,10 @@ import (
 	"github.com/reearth/reearth/server/internal/infrastructure/fs"
 	"github.com/reearth/reearth/server/internal/infrastructure/memory"
 	"github.com/reearth/reearth/server/internal/usecase"
+	"github.com/reearth/reearth/server/internal/usecase/repo"
 	"github.com/reearth/reearth/server/pkg/id"
 	"github.com/reearth/reearth/server/pkg/plugin"
+	"github.com/reearth/reearth/server/pkg/project"
 	"github.com/reearth/reearth/server/pkg/property"
 	"github.com/reearth/reearth/server/pkg/scene"
 	"github.com/reearth/reearthx/rerror"
@@ -94,11 +96,12 @@ func TestPlugin_Upload_New(t *testing.T) {
 	mfs := mockFS(nil)
 	files, err := fs.NewFile(mfs, "")
 	assert.NoError(t, err)
-	scene := scene.New().ID(sid).Workspace(ws).MustBuild()
+	scene := scene.New().ID(sid).Workspace(ws).Project(saveTestProject(ctx, repos.Project, ws)).MustBuild()
 	_ = repos.Scene.Save(ctx, scene)
 
 	uc := &Plugin{
 		sceneRepo:          repos.Scene,
+		projectRepo:        repos.Project,
 		pluginRepo:         repos.Plugin,
 		propertySchemaRepo: repos.PropertySchema,
 		propertyRepo:       repos.Property,
@@ -166,7 +169,7 @@ func TestPlugin_Upload_SameVersion(t *testing.T) {
 
 	p1 := property.New().NewID().Schema(ps.ID()).Scene(sid).MustBuild()
 	p2 := property.New().NewID().Schema(ps2.ID()).Scene(sid).MustBuild()
-	scene := scene.New().ID(sid).Workspace(ws).Plugins(scene.NewPlugins([]*scene.Plugin{
+	scene := scene.New().ID(sid).Workspace(ws).Project(saveTestProject(ctx, repos.Project, ws)).Plugins(scene.NewPlugins([]*scene.Plugin{
 		scene.NewPlugin(pid, nil),
 	})).Widgets(scene.NewWidgets([]*scene.Widget{
 		scene.MustWidget(wid1, pid, eid2, p2.ID(), false, false),
@@ -179,6 +182,7 @@ func TestPlugin_Upload_SameVersion(t *testing.T) {
 
 	uc := &Plugin{
 		sceneRepo:          repos.Scene,
+		projectRepo:        repos.Project,
 		pluginRepo:         repos.Plugin,
 		propertySchemaRepo: repos.PropertySchema,
 		propertyRepo:       repos.Property,
@@ -272,7 +276,7 @@ func TestPlugin_Upload_DiffVersion(t *testing.T) {
 	oldp3 := property.New().NewID().Schema(oldps.ID()).Scene(sid).MustBuild()
 	oldp4 := property.New().NewID().Schema(oldps2.ID()).Scene(sid).MustBuild()
 
-	scene := scene.New().ID(sid).Workspace(ws).Plugins(scene.NewPlugins([]*scene.Plugin{
+	scene := scene.New().ID(sid).Workspace(ws).Project(saveTestProject(ctx, repos.Project, ws)).Plugins(scene.NewPlugins([]*scene.Plugin{
 		scene.NewPlugin(oldpid, nil),
 	})).Widgets(scene.NewWidgets([]*scene.Widget{
 		scene.MustWidget(wid, oldpid, eid2, oldp4.ID(), true, false),
@@ -285,6 +289,7 @@ func TestPlugin_Upload_DiffVersion(t *testing.T) {
 
 	uc := &Plugin{
 		sceneRepo:          repos.Scene,
+		projectRepo:        repos.Project,
 		pluginRepo:         repos.Plugin,
 		propertySchemaRepo: repos.PropertySchema,
 		propertyRepo:       repos.Property,
@@ -349,4 +354,10 @@ func TestPlugin_Upload_DiffVersion(t *testing.T) {
 	nlp3, err := repos.Property.FindByID(ctx, oldp3.ID())
 	assert.NoError(t, err)
 	assert.Equal(t, nlpsid1, nlp3.Schema())
+}
+
+func saveTestProject(ctx context.Context, r repo.Project, ws accountsID.WorkspaceID) id.ProjectID {
+	p := project.New().NewID().Workspace(ws).MustBuild()
+	_ = r.Save(ctx, p)
+	return p.ID()
 }

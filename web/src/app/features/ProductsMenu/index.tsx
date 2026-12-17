@@ -105,6 +105,7 @@ const ProductsMenu: FC<ProductsMenuProps> = ({ workspaceId, onSelect }) => {
       id: "cms",
       title: t("CMS"),
       icon: "cmsLogo",
+      iconColor: "#F7B502",
       background: "#4B3F22",
       onNavigate: cmsUrl ? () => openUrlInNewTab(cmsUrl) : undefined
     },

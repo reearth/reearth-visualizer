@@ -38,6 +38,8 @@ func TestProperty_AddItem(t *testing.T) {
 		commonSceneLock:    commonSceneLock{sceneLockRepo: memory.SceneLock},
 		propertyRepo:       memory.Property,
 		propertySchemaRepo: memory.PropertySchema,
+		sceneRepo:          memory.Scene,
+		projectRepo:        memory.Project,
 		transaction:        memory.Transaction,
 	}
 	op := &usecase.Operator{
@@ -93,6 +95,8 @@ func TestProperty_AddItem_WithFields(t *testing.T) {
 		commonSceneLock:    commonSceneLock{sceneLockRepo: memory.SceneLock},
 		propertyRepo:       memory.Property,
 		propertySchemaRepo: memory.PropertySchema,
+		sceneRepo:          memory.Scene,
+		projectRepo:        memory.Project,
 		transaction:        memory.Transaction,
 	}
 	op := &usecase.Operator{
@@ -149,6 +153,8 @@ func TestProperty_AddItem_WithFields_UnknownFieldAbortsWithoutPartialItem(t *tes
 		commonSceneLock:    commonSceneLock{sceneLockRepo: memory.SceneLock},
 		propertyRepo:       memory.Property,
 		propertySchemaRepo: memory.PropertySchema,
+		sceneRepo:          memory.Scene,
+		projectRepo:        memory.Project,
 		transaction:        memory.Transaction,
 	}
 	op := &usecase.Operator{
@@ -208,6 +214,8 @@ func TestProperty_AddItem_WithFields_TypeMismatchAbortsWithoutPartialItem(t *tes
 		commonSceneLock:    commonSceneLock{sceneLockRepo: memory.SceneLock},
 		propertyRepo:       memory.Property,
 		propertySchemaRepo: memory.PropertySchema,
+		sceneRepo:          memory.Scene,
+		projectRepo:        memory.Project,
 		transaction:        memory.Transaction,
 	}
 	op := &usecase.Operator{
@@ -260,6 +268,8 @@ func TestProperty_RemoveItem(t *testing.T) {
 		commonSceneLock:    commonSceneLock{sceneLockRepo: memory.SceneLock},
 		propertyRepo:       memory.Property,
 		propertySchemaRepo: memory.PropertySchema,
+		sceneRepo:          memory.Scene,
+		projectRepo:        memory.Project,
 		transaction:        memory.Transaction,
 	}
 	op := &usecase.Operator{
@@ -305,6 +315,7 @@ func TestProperty_UpdateValue_FieldOfGroupInList(t *testing.T) {
 		sceneRepo:          memory.Scene,
 		propertyRepo:       memory.Property,
 		propertySchemaRepo: memory.PropertySchema,
+		projectRepo:        memory.Project,
 		transaction:        memory.Transaction,
 	}
 	op := &usecase.Operator{

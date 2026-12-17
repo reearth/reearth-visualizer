@@ -11,6 +11,7 @@ import (
 	"github.com/reearth/reearth/server/internal/usecase/repo"
 	"github.com/reearth/reearth/server/pkg/id"
 	"github.com/reearth/reearth/server/pkg/project"
+	"github.com/reearth/reearthx/log"
 	"github.com/reearth/reearthx/usecasex"
 	"go.mongodb.org/mongo-driver/mongo"
 )
@@ -19,6 +20,7 @@ type ProjectMetadata struct {
 	common
 	commonSceneLock
 	projectMetadataRepo repo.ProjectMetadata
+	projectRepo         repo.Project
 	transaction         usecasex.Transaction
 }
 
@@ -26,7 +28,17 @@ func NewProjectMetadata(r *repo.Container, gr *gateway.Container) interfaces.Pro
 	return &ProjectMetadata{
 		commonSceneLock:     commonSceneLock{sceneLockRepo: r.SceneLock},
 		projectMetadataRepo: r.ProjectMetadata,
+		projectRepo:         r.Project,
 		transaction:         r.Transaction,
+	}
+}
+
+func (i *ProjectMetadata) touchProject(ctx context.Context, projectID id.ProjectID) {
+	err := runWithTxRetry(ctx, i.transaction, txMaxRetries, func(txCtx context.Context) error {
+		return updateProjectUpdatedAtByID(txCtx, projectID, i.projectRepo)
+	})
+	if err != nil {
+		log.Warnfc(ctx, "project metadata: failed to update project updated time: %v", err)
 	}
 }
 
@@ -37,6 +49,11 @@ func (i *ProjectMetadata) Fetch(ctx context.Context, ids []id.ProjectID, _ *usec
 }
 
 func (i *ProjectMetadata) Update(ctx context.Context, p interfaces.UpdateProjectMetadataParam, operator *usecase.Operator) (_ *project.ProjectMetadata, err error) {
+	defer func(c context.Context) {
+		if err == nil && (p.Readme != nil || p.License != nil || p.Topics != nil) {
+			i.touchProject(c, p.ID)
+		}
+	}(ctx)
 
 	tx, err := i.transaction.Begin(ctx)
 	if err != nil {
