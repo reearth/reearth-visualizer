@@ -80,4 +80,23 @@ describe("SidebarMenuItem Component", () => {
 
     expect(screen.queryByText("Submenu 1")).not.toBeInTheDocument();
   });
+
+  test("menu trigger is keyboard reachable and opens its menu", () => {
+    renderWithRouter(
+      <SidebarMenuItem
+        text="Docs"
+        data-testid="docs"
+        menu={[{ id: "doc", title: "Documentation" }]}
+      />
+    );
+
+    const trigger = screen.getByRole("button", { name: "Docs" });
+    expect(trigger).toHaveAttribute("tabindex", "0");
+    expect(screen.getByTestId("docs-menu-trigger")).toBeInTheDocument();
+
+    fireEvent.keyDown(trigger, { key: "Enter" });
+    expect(
+      screen.getByRole("menuitem", { name: "Documentation" })
+    ).toBeInTheDocument();
+  });
 });

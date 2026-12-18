@@ -94,7 +94,23 @@ export const SidebarMenuItem: FC<
   if (menu) {
     return (
       <PopupMenu
-        label={<MenuTrigger>{Content}</MenuTrigger>}
+        label={
+          <MenuTrigger
+            role="button"
+            tabIndex={disabled ? -1 : 0}
+            aria-haspopup="menu"
+            aria-disabled={disabled || undefined}
+            onKeyDown={(e) => {
+              if (disabled) return;
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                e.currentTarget.click();
+              }
+            }}
+          >
+            {Content}
+          </MenuTrigger>
+        }
         menu={menu}
         placement="right-end"
         extendTriggerWidth
@@ -173,8 +189,12 @@ const StyledLinkButton = styled(
   })
 );
 
-const MenuTrigger = styled("div")(() => ({
-  width: "100%"
+const MenuTrigger = styled("div")(({ theme }) => ({
+  width: "100%",
+  borderRadius: theme.radius.small,
+  "&:focus-visible": {
+    outline: `1px solid ${theme.select.main}`
+  }
 }));
 
 const MenuWrapper = styled("div")<{ active?: boolean; disabled?: boolean }>(

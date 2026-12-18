@@ -161,11 +161,23 @@ export const PopupMenu: FC<PopupMenuProps> = ({
         size={size}
         disabled={disabled}
         alignTop={!!description}
-        onClick={() => {
+        onClick={(e) => {
           if (disabled) return;
+        if (subItem && e.currentTarget.contains(e.target as Node)) {
+            e.stopPropagation();
+            return;
+          }
           onClick?.(id);
           handlePopOver(false);
         }}
+        onKeyDown={(e) => {
+          if (disabled || subItem) return;
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            e.currentTarget.click();
+          }
+        }}
+        tabIndex={disabled ? -1 : 0}
         role="menuitem"
         aria-checked={selected ? "true" : undefined}
         data-testid={itemTestid ? `${itemTestid}-item-${index}` : undefined}

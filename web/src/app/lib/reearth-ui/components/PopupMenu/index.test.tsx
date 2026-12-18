@@ -129,4 +129,53 @@ describe("PopupMenu Component", () => {
     renderWithRouter(<PopupMenu label={customLabel} menu={mockMenuItems} />);
     expect(screen.getByTestId("custom-label")).toBeInTheDocument();
   });
+
+  test("menu items are focusable and activate with Enter and Space", () => {
+    const onClickMock = vi.fn();
+    const menuItems = [
+      { id: "item1", title: "Keyboard Item", onClick: onClickMock }
+    ];
+
+    renderWithRouter(<PopupMenu label="Menu" menu={menuItems} />);
+    fireEvent.click(screen.getByText("Menu"));
+    const item = screen.getByRole("menuitem", { name: "Keyboard Item" });
+    expect(item).toHaveAttribute("tabindex", "0");
+
+    fireEvent.keyDown(item, { key: "Enter" });
+    expect(onClickMock).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByText("Menu"));
+    fireEvent.keyDown(
+      screen.getByRole("menuitem", { name: "Keyboard Item" }),
+      { key: " " }
+    );
+    expect(onClickMock).toHaveBeenCalledTimes(2);
+  });
+
+  test("disabled menu items are not focusable", () => {
+    const menuItems = [{ id: "item1", title: "Disabled Item", disabled: true }];
+
+    renderWithRouter(<PopupMenu label="Menu" menu={menuItems} />);
+    fireEvent.click(screen.getByText("Menu"));
+    expect(
+      screen.getByRole("menuitem", { name: "Disabled Item" })
+    ).toHaveAttribute("tabindex", "-1");
+  });
+
+  test("clicking a submenu row's label keeps the parent menu open", () => {
+    const menuItems: PopupMenuItem[] = [
+      {
+        id: "parent",
+        title: "Parent Item",
+        subItem: [{ id: "child", title: "Child Item" }]
+      },
+      { id: "sibling", title: "Sibling Item" }
+    ];
+
+    renderWithRouter(<PopupMenu label="Menu" menu={menuItems} />);
+    fireEvent.click(screen.getByText("Menu"));
+    fireEvent.click(screen.getByText("Parent Item"));
+
+    expect(screen.getByText("Sibling Item")).toBeInTheDocument();
+  });
 });
