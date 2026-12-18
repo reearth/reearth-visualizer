@@ -178,4 +178,61 @@ describe("PopupMenu Component", () => {
 
     expect(screen.getByText("Sibling Item")).toBeInTheDocument();
   });
+
+  test("clicking a submenu row outside its trigger closes the parent menu", () => {
+    const menuItems: PopupMenuItem[] = [
+      {
+        id: "parent",
+        title: "Parent Item",
+        subItem: [{ id: "child", title: "Child Item" }]
+      },
+      { id: "sibling", title: "Sibling Item" }
+    ];
+
+    renderWithRouter(<PopupMenu label="Menu" menu={menuItems} />);
+    fireEvent.click(screen.getByText("Menu"));
+    const rows = screen.getAllByRole("menuitem");
+    fireEvent.click(rows[0]);
+
+    expect(screen.queryByText("Sibling Item")).not.toBeInTheDocument();
+  });
+
+  test("Enter on a submenu row opens its submenu", () => {
+    const menuItems: PopupMenuItem[] = [
+      {
+        id: "parent",
+        title: "Parent Item",
+        subItem: [{ id: "child", title: "Child Item" }]
+      },
+      { id: "sibling", title: "Sibling Item" }
+    ];
+
+    renderWithRouter(<PopupMenu label="Menu" menu={menuItems} />);
+    fireEvent.click(screen.getByText("Menu"));
+    fireEvent.keyDown(screen.getAllByRole("menuitem")[0], { key: "Enter" });
+
+    expect(screen.getByText("Child Item")).toBeInTheDocument();
+    expect(screen.getByText("Sibling Item")).toBeInTheDocument();
+  });
+
+  test("path rows are reached through their link and Space activates it", () => {
+    const menuItems = [{ id: "item1", title: "Link Item", path: "/some-path" }];
+
+    renderWithRouter(<PopupMenu label="Menu" menu={menuItems} />);
+    fireEvent.click(screen.getByText("Menu"));
+    const row = screen.getByRole("menuitem");
+    const link = screen.getByText("Link Item").closest("a") as HTMLElement;
+    expect(row).toHaveAttribute("tabindex", "-1");
+
+    const linkClick = vi.fn((e: MouseEvent) => e.preventDefault());
+    link.addEventListener("click", linkClick);
+
+    // Enter on a focused link is left to the browser's native activation.
+    const enter = fireEvent.keyDown(link, { key: "Enter" });
+    expect(enter).toBe(true);
+    expect(linkClick).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(link, { key: " " });
+    expect(linkClick).toHaveBeenCalledTimes(1);
+  });
 });
