@@ -24,5 +24,6 @@
     "tileServerBaseUrl": ${REEARTH_TILE_SERVER_BASE_URL},
     "tileServerToken": ${REEARTH_TILE_SERVER_TOKEN},
     "unsafePluginUrls": ${REEARTH_UNSAFE_PLUGIN_URLS},
-    "flowUrl": ${REEARTH_FLOW_URL}
+    "flowUrl": ${REEARTH_FLOW_URL},
+    "cookiePolicyUrl": ${REEARTH_COOKIE_POLICY_URL}
 }
