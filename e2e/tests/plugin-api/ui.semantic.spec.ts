@@ -133,7 +133,7 @@ test.describe("UI Plugin API — semantic (webkit)", () => {
     story("PLUGIN-UI-002");
     surfaceChanged = true;
 
-    await callUi("resize", 321, undefined);
+    await callUi("resize", 321);
 
     await expect
       .poll(async () => (await surfaceFrameElement().boundingBox())?.width)

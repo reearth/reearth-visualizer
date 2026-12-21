@@ -49,6 +49,7 @@ reearth.ui.show(`
   <button id="modal-close">Modal Close</button>
   <button id="modal-probe-on">Modal Probe On</button>
   <button id="modal-probe-off">Modal Probe Off</button>
+  <button id="modal-probe-mute">Modal Probe Mute</button>
   <output id="modal-closed-count">0</output>
   <output id="modal-probe-count">0</output>
   <script>
@@ -58,7 +59,8 @@ reearth.ui.show(`
       ["modal-update", "modal-update"],
       ["modal-close", "modal-close"],
       ["modal-probe-on", "modal-probe-on"],
-      ["modal-probe-off", "modal-probe-off"]
+      ["modal-probe-off", "modal-probe-off"],
+      ["modal-probe-mute", "modal-probe-mute"]
     ].forEach(function(pair) {
       document.getElementById(pair[0]).addEventListener("click", function() {
         parent.postMessage({ action: pair[1] }, "*");
@@ -83,6 +85,7 @@ reearth.ui.show(`
   <button id="popup-close">Popup Close</button>
   <button id="popup-probe-on">Popup Probe On</button>
   <button id="popup-probe-off">Popup Probe Off</button>
+  <button id="popup-probe-mute">Popup Probe Mute</button>
   <output id="popup-closed-count">0</output>
   <output id="popup-probe-count">0</output>
   <script>
@@ -92,7 +95,8 @@ reearth.ui.show(`
       ["popup-update", "popup-update"],
       ["popup-close", "popup-close"],
       ["popup-probe-on", "popup-probe-on"],
-      ["popup-probe-off", "popup-probe-off"]
+      ["popup-probe-off", "popup-probe-off"],
+      ["popup-probe-mute", "popup-probe-mute"]
     ].forEach(function(pair) {
       document.getElementById(pair[0]).addEventListener("click", function() {
         parent.postMessage({ action: pair[1] }, "*");
@@ -374,10 +378,15 @@ reearth.extension.on("message", function(msg) {
     reearth.modal.close();
   } else if (action === "modal-probe-on") {
     // A plain "on" (not once): the handler stays until "off".
+    globalThis.__modalProbeMuted = false;
     globalThis.__modalProbe = function() {
+      if (globalThis.__modalProbeMuted) return;
       reearth.ui.postMessage({ action: "modal-probe-closed" });
     };
     reearth.modal.on("close", globalThis.__modalProbe);
+  } else if (action === "modal-probe-mute") {
+    // "off" does not remove the handler, so the spec mutes it when it is done.
+    globalThis.__modalProbeMuted = true;
   } else if (action === "modal-probe-off") {
     if (globalThis.__modalProbe) {
       reearth.modal.off("close", globalThis.__modalProbe);
@@ -406,10 +415,15 @@ reearth.extension.on("message", function(msg) {
     reearth.popup.close();
   } else if (action === "popup-probe-on") {
     // A plain "on" (not once): the handler stays until "off".
+    globalThis.__popupProbeMuted = false;
     globalThis.__popupProbe = function() {
+      if (globalThis.__popupProbeMuted) return;
       reearth.ui.postMessage({ action: "popup-probe-closed" });
     };
     reearth.popup.on("close", globalThis.__popupProbe);
+  } else if (action === "popup-probe-mute") {
+    // "off" does not remove the handler, so the spec mutes it when it is done.
+    globalThis.__popupProbeMuted = true;
   } else if (action === "popup-probe-off") {
     if (globalThis.__popupProbe) {
       reearth.popup.off("close", globalThis.__popupProbe);
@@ -499,12 +513,16 @@ reearth.extension.on("message", function(msg) {
 
   // ── ui-test.js ──
   if (msg.action === "ui-op") {
-    var uiTest = (globalThis.__uiTest = globalThis.__uiTest || { closeHandler: null });
+    var uiTest = (globalThis.__uiTest = globalThis.__uiTest || {
+      closeHandler: null,
+      updateHandler: null
+    });
     var uiArgs = msg.args || [];
     try {
       if (msg.op === "echo") {
         reearth.ui.postMessage({ action: "ui-echo", payload: uiArgs[0] });
       } else if (msg.op === "subscribe-close") {
+        if (uiTest.closeHandler) reearth.ui.off("close", uiTest.closeHandler);
         uiTest.closeHandler = function() {
           reearth.ui.postMessage({ action: "ui-closed" });
         };
@@ -514,11 +532,16 @@ reearth.extension.on("message", function(msg) {
           uiArgs[0] === "once" ? { once: true } : undefined
         );
       } else if (msg.op === "unsubscribe-close") {
-        reearth.ui.off("close", uiTest.closeHandler);
+        if (uiTest.closeHandler) {
+          reearth.ui.off("close", uiTest.closeHandler);
+          uiTest.closeHandler = null;
+        }
       } else if (msg.op === "subscribe-update") {
-        reearth.ui.on("update", function() {
+        if (uiTest.updateHandler) reearth.ui.off("update", uiTest.updateHandler);
+        uiTest.updateHandler = function() {
           reearth.ui.postMessage({ action: "ui-updated" });
-        });
+        };
+        reearth.ui.on("update", uiTest.updateHandler);
       } else if (msg.op === "close") {
         reearth.ui.close();
       } else if (msg.op === "show") {

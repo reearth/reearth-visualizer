@@ -289,20 +289,29 @@ test.describe("Viewer Plugin API — semantic (webkit)", () => {
       description: "PLUGIN-VWR-007"
     });
 
+    const readBaseColor = async () =>
+      (
+        (await viewerGet("property")) as {
+          globe?: { baseColor?: string };
+        } | null
+      )?.globe?.baseColor;
+
     expect(await viewerGet("property")).not.toBeUndefined();
+    const original = await readBaseColor();
 
-    await viewerCall("overrideProperty", { globe: { baseColor: "#ff0000" } });
+    try {
+      await viewerCall("overrideProperty", {
+        globe: { baseColor: "#ff0000" }
+      });
 
-    await expect
-      .poll(
-        async () =>
-          (
-            (await viewerGet("property")) as {
-              globe?: { baseColor?: string };
-            } | null
-          )?.globe?.baseColor
-      )
-      .toBe("#ff0000");
+      await expect.poll(readBaseColor).toBe("#ff0000");
+    } finally {
+      // Put the color back, so the next tests do not run with a red globe.
+      await viewerCall("overrideProperty", {
+        globe: { baseColor: original }
+      });
+    }
+    await expect.poll(readBaseColor).toBe(original);
   });
 
   test("tools.getLocationFromScreenCoordinate returns the place under the middle of the map", async () => {
@@ -444,8 +453,7 @@ test.describe("Viewer Plugin API — semantic (webkit)", () => {
     await lookAtTokyo();
     await callViewer("subscribe", "click");
     const { x, y } = await viewerCenter();
-    const canvas = page.locator("canvas").first();
-    const box = await canvas.boundingBox();
+    const box = await cesiumViewer.canvas.boundingBox();
     if (!box) throw new Error("map canvas has no box");
 
     await page.mouse.click(box.x + x, box.y + y);

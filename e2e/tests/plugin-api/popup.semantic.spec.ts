@@ -189,11 +189,15 @@ test.describe("Popup Plugin API — semantic (webkit)", () => {
     const before = await probeCount();
     await clickPlugin("Popup Probe On");
 
-    await openPopupAndClose();
-    await openPopupAndClose();
+    try {
+      await openPopupAndClose();
+      await openPopupAndClose();
 
-    await expect.poll(probeCount).toBe(before + 2);
-    await clickPlugin("Popup Probe Off");
+      await expect.poll(probeCount).toBe(before + 2);
+      await clickPlugin("Popup Probe Off");
+    } finally {
+      await clickPlugin("Popup Probe Mute");
+    }
   });
 
   // The plugin sandbox seems to pass a new host function on each call, and the
@@ -208,8 +212,12 @@ test.describe("Popup Plugin API — semantic (webkit)", () => {
     await clickPlugin("Popup Probe On");
     await clickPlugin("Popup Probe Off");
 
-    await openPopupAndClose();
+    try {
+      await openPopupAndClose();
 
-    expect(await probeCount()).toBe(before);
+      expect(await probeCount()).toBe(before);
+    } finally {
+      await clickPlugin("Popup Probe Mute");
+    }
   });
 });

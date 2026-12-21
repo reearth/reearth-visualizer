@@ -35,12 +35,16 @@ exports.html = `
 
 exports.onMessage = function(msg) {
   if (msg.action === "ui-op") {
-    var uiTest = (globalThis.__uiTest = globalThis.__uiTest || { closeHandler: null });
+    var uiTest = (globalThis.__uiTest = globalThis.__uiTest || {
+      closeHandler: null,
+      updateHandler: null
+    });
     var uiArgs = msg.args || [];
     try {
       if (msg.op === "echo") {
         reearth.ui.postMessage({ action: "ui-echo", payload: uiArgs[0] });
       } else if (msg.op === "subscribe-close") {
+        if (uiTest.closeHandler) reearth.ui.off("close", uiTest.closeHandler);
         uiTest.closeHandler = function() {
           reearth.ui.postMessage({ action: "ui-closed" });
         };
@@ -50,11 +54,16 @@ exports.onMessage = function(msg) {
           uiArgs[0] === "once" ? { once: true } : undefined
         );
       } else if (msg.op === "unsubscribe-close") {
-        reearth.ui.off("close", uiTest.closeHandler);
+        if (uiTest.closeHandler) {
+          reearth.ui.off("close", uiTest.closeHandler);
+          uiTest.closeHandler = null;
+        }
       } else if (msg.op === "subscribe-update") {
-        reearth.ui.on("update", function() {
+        if (uiTest.updateHandler) reearth.ui.off("update", uiTest.updateHandler);
+        uiTest.updateHandler = function() {
           reearth.ui.postMessage({ action: "ui-updated" });
-        });
+        };
+        reearth.ui.on("update", uiTest.updateHandler);
       } else if (msg.op === "close") {
         reearth.ui.close();
       } else if (msg.op === "show") {

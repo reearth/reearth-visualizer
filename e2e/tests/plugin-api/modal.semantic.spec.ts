@@ -224,11 +224,15 @@ test.describe("Modal Plugin API — semantic (webkit)", () => {
     const before = await probeCount();
     await clickPlugin("Modal Probe On");
 
-    await openModalAndClose();
-    await openModalAndClose();
+    try {
+      await openModalAndClose();
+      await openModalAndClose();
 
-    await expect.poll(probeCount).toBe(before + 2);
-    await clickPlugin("Modal Probe Off");
+      await expect.poll(probeCount).toBe(before + 2);
+      await clickPlugin("Modal Probe Off");
+    } finally {
+      await clickPlugin("Modal Probe Mute");
+    }
   });
 
   // The plugin sandbox seems to pass a new host function on each call, and the
@@ -243,8 +247,12 @@ test.describe("Modal Plugin API — semantic (webkit)", () => {
     await clickPlugin("Modal Probe On");
     await clickPlugin("Modal Probe Off");
 
-    await openModalAndClose();
+    try {
+      await openModalAndClose();
 
-    expect(await probeCount()).toBe(before);
+      expect(await probeCount()).toBe(before);
+    } finally {
+      await clickPlugin("Modal Probe Mute");
+    }
   });
 });

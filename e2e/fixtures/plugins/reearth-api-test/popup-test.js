@@ -11,6 +11,7 @@ exports.html = `
   <button id="popup-close">Popup Close</button>
   <button id="popup-probe-on">Popup Probe On</button>
   <button id="popup-probe-off">Popup Probe Off</button>
+  <button id="popup-probe-mute">Popup Probe Mute</button>
   <output id="popup-closed-count">0</output>
   <output id="popup-probe-count">0</output>
   <script>
@@ -20,7 +21,8 @@ exports.html = `
       ["popup-update", "popup-update"],
       ["popup-close", "popup-close"],
       ["popup-probe-on", "popup-probe-on"],
-      ["popup-probe-off", "popup-probe-off"]
+      ["popup-probe-off", "popup-probe-off"],
+      ["popup-probe-mute", "popup-probe-mute"]
     ].forEach(function(pair) {
       document.getElementById(pair[0]).addEventListener("click", function() {
         parent.postMessage({ action: pair[1] }, "*");
@@ -61,10 +63,15 @@ exports.onMessage = function(msg) {
     reearth.popup.close();
   } else if (action === "popup-probe-on") {
     // A plain "on" (not once): the handler stays until "off".
+    globalThis.__popupProbeMuted = false;
     globalThis.__popupProbe = function() {
+      if (globalThis.__popupProbeMuted) return;
       reearth.ui.postMessage({ action: "popup-probe-closed" });
     };
     reearth.popup.on("close", globalThis.__popupProbe);
+  } else if (action === "popup-probe-mute") {
+    // "off" does not remove the handler, so the spec mutes it when it is done.
+    globalThis.__popupProbeMuted = true;
   } else if (action === "popup-probe-off") {
     if (globalThis.__popupProbe) {
       reearth.popup.off("close", globalThis.__popupProbe);
