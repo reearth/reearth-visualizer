@@ -13,12 +13,14 @@ type Props = {
   currentStory: Story;
   isArchived: boolean;
   onUpdateStory: (settings: StorySettingsType) => void;
+  readOnly?: boolean;
 };
 
 const StorySettings: React.FC<Props> = ({
   currentStory,
   isArchived,
-  onUpdateStory
+  onUpdateStory,
+  readOnly
 }) => {
   return (
     <InnerPage wide>
@@ -33,6 +35,7 @@ const StorySettings: React.FC<Props> = ({
               bgColor: currentStory.bgColor
             }}
             onUpdateStory={onUpdateStory}
+            readOnly={readOnly}
           />
         )}
       </SettingsWrapper>

@@ -1,6 +1,8 @@
 import CreateProjectModal from "@reearth/app/features/CreateProjectModal";
+import { useWorkspaceRole } from "@reearth/app/hooks/useWorkspaceRole";
 import { Breadcrumb, Loading, Typography } from "@reearth/app/lib/reearth-ui";
 import Tooltip from "@reearth/app/lib/reearth-ui/components/Tooltip";
+import { ReaderNotice, ReadOnlyTooltip } from "@reearth/app/ui/components";
 import {
   ManagerContent,
   ManagerHeader,
@@ -55,6 +57,11 @@ const Projects: FC<{ workspaceId?: string }> = ({ workspaceId }) => {
 
   const theme = useTheme();
   const t = useT();
+  // Readers can open projects but not create, rename or remove them.
+  const { isReader } = useWorkspaceRole(workspaceId);
+  const createDisabledText = t(
+    "Readers can't create projects. Ask an Owner or Admin."
+  );
   const sortOptions: { value: string; label: string }[] = useMemo(
     () => [
       { value: "date", label: t("Last Created") },
@@ -80,25 +87,31 @@ const Projects: FC<{ workspaceId?: string }> = ({ workspaceId }) => {
         size="large"
         actions={[
           <Fragment key="action-buttons">
-            <ManagerHeaderButton
-              key={"create-project"}
-              title={t("New Project")}
-              managerSize="large"
-              icon="plus"
-              appearance="primary"
-              onClick={showProjectCreator}
-              data-testid="create-project-btn"
-            />
-            <ManagerHeaderButton
-              key={"import-project"}
-              title={t("Import")}
-              managerSize="large"
-              icon="signIn"
-              appearance="secondary"
-              onClick={() => fileInputRef.current?.click()}
-              tileComponent={<Tooltip type="experimental" />}
-              data-testid="import-project-btn"
-            />
+            <ReadOnlyTooltip active={isReader} text={createDisabledText}>
+              <ManagerHeaderButton
+                key={"create-project"}
+                title={t("New Project")}
+                managerSize="large"
+                icon="plus"
+                appearance="primary"
+                disabled={isReader}
+                onClick={showProjectCreator}
+                data-testid="create-project-btn"
+              />
+            </ReadOnlyTooltip>
+            <ReadOnlyTooltip active={isReader} text={createDisabledText}>
+              <ManagerHeaderButton
+                key={"import-project"}
+                title={t("Import")}
+                managerSize="large"
+                icon="signIn"
+                appearance="secondary"
+                disabled={isReader}
+                onClick={() => fileInputRef.current?.click()}
+                tileComponent={<Tooltip type="experimental" />}
+                data-testid="import-project-btn"
+              />
+            </ReadOnlyTooltip>
             <HiddenFileInput
               type="file"
               accept=".zip"
@@ -126,6 +139,15 @@ const Projects: FC<{ workspaceId?: string }> = ({ workspaceId }) => {
           )
         }
       />
+      {isReader && (
+        <NoticeWrapper>
+          <ReaderNotice
+            message={t(
+              "You're a Reader in this workspace. You can open projects but not edit them. Ask an Owner or Admin if you need to."
+            )}
+          />
+        </NoticeWrapper>
+      )}
       {filtedProjects?.length || hasImportingProject ? (
         <ManagerContent data-testid="projects-manager-content">
           <ContentWrapper>
@@ -228,6 +250,7 @@ const Projects: FC<{ workspaceId?: string }> = ({ workspaceId }) => {
                         onProjectRemove={() => handleProjectRemove(project)}
                         data-testid={`project-grid-item-${project.id}`}
                         projectVisibility={projectVisibility}
+                        readOnly={isReader}
                       />
                     ) : (
                       <ProjectListViewItem
@@ -240,6 +263,7 @@ const Projects: FC<{ workspaceId?: string }> = ({ workspaceId }) => {
                         onProjectRemove={() => handleProjectRemove(project)}
                         data-testid={`project-list-item-${project.id}`}
                         projectVisibility={projectVisibility}
+                        readOnly={isReader}
                       />
                     )
                   )}
@@ -278,6 +302,10 @@ const Projects: FC<{ workspaceId?: string }> = ({ workspaceId }) => {
 };
 
 export default Projects;
+
+const NoticeWrapper = styled("div")(({ theme }) => ({
+  padding: `0 ${theme.spacing.largest}px ${theme.spacing.normal}px`
+}));
 
 const ContentWrapper = styled("div")(({ theme }) => ({
   display: css.display.flex,

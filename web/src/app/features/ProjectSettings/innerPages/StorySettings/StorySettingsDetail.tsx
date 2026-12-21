@@ -10,11 +10,13 @@ import { StorySettingsType } from ".";
 type Props = {
   settingsItem: StorySettingsType;
   onUpdateStory: (settings: StorySettingsType) => void;
+  readOnly?: boolean;
 };
 
 const StorySettingsDetail: React.FC<Props> = ({
   settingsItem,
-  onUpdateStory
+  onUpdateStory,
+  readOnly
 }) => {
   const t = useT();
 
@@ -65,11 +67,13 @@ const StorySettingsDetail: React.FC<Props> = ({
         value={localPanelPosition}
         options={options}
         onChange={(value) => handlePositionChange(value as Position)}
+        disabled={readOnly}
       />
       <ColorField
         title={t("Background Color")}
         value={backgroundColor}
         onChange={(value) => handleColorChange(value)}
+        disabled={readOnly}
       />
     </SettingsFields>
   );

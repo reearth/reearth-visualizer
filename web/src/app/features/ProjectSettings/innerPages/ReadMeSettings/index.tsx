@@ -10,6 +10,8 @@ import CommonLayout, { PreviewWrapper } from "../common";
 type Props = {
   projectMetadata?: ProjectMetadata | null;
   onUpdateProjectMetadata?: (metadata: { readme?: string }) => void;
+  /** Readers can read and preview the README but not edit or save it. */
+  readOnly?: boolean;
 };
 
 const DEFAULT_README = `# Test project
@@ -23,7 +25,8 @@ const DEFAULT_README = `# Test project
 
 const ReadMeSettings: FC<Props> = ({
   projectMetadata,
-  onUpdateProjectMetadata
+  onUpdateProjectMetadata,
+  readOnly
 }) => {
   const t = useT();
 
@@ -49,8 +52,9 @@ const ReadMeSettings: FC<Props> = ({
           title={t("Save README")}
           onClick={() => onUpdateProjectMetadata?.({ readme: content })}
           disabled={
+            readOnly ||
             content.trim() ===
-            (projectMetadata?.readme || DEFAULT_README).trim()
+              (projectMetadata?.readme || DEFAULT_README).trim()
           }
         />
       }
@@ -61,6 +65,7 @@ const ReadMeSettings: FC<Props> = ({
           appearance="present"
           rows={30}
           onChange={setContent}
+          disabled={readOnly}
         />
       ) : (
         <PreviewWrapper className="markdown-body">

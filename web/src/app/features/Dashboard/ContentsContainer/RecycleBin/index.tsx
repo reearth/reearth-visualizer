@@ -1,4 +1,6 @@
+import { useWorkspaceRole } from "@reearth/app/hooks/useWorkspaceRole";
 import { Loading, Typography } from "@reearth/app/lib/reearth-ui";
+import { ReaderNotice } from "@reearth/app/ui/components";
 import {
   ManagerContent,
   ManagerWrapper
@@ -25,9 +27,20 @@ const RecycleBin: FC<{ workspaceId?: string }> = ({ workspaceId }) => {
 
   const t = useT();
   const theme = useTheme();
+  // Readers can see the bin but not restore or permanently delete projects.
+  const { isReader } = useWorkspaceRole(workspaceId);
 
   return (
     <ManagerWrapper>
+      {isReader && (
+        <NoticeWrapper>
+          <ReaderNotice
+            message={t(
+              "You're a Reader in this workspace. You can open projects but not edit them. Ask an Owner or Admin if you need to."
+            )}
+          />
+        </NoticeWrapper>
+      )}
       {filteredDeletedProjects.length ? (
         <ManagerContent>
           <ContentWrapper>
@@ -39,6 +52,7 @@ const RecycleBin: FC<{ workspaceId?: string }> = ({ workspaceId }) => {
                       key={project.id}
                       project={project}
                       disabled={disabled}
+                      readOnly={isReader}
                       onProjectRecovery={() => handleProjectRecovery(project)}
                       onProjectDelete={() => handleProjectDelete(project.id)}
                     />
@@ -64,6 +78,10 @@ const RecycleBin: FC<{ workspaceId?: string }> = ({ workspaceId }) => {
 };
 
 export default RecycleBin;
+
+const NoticeWrapper = styled("div")(({ theme }) => ({
+  padding: `${theme.spacing.largest}px ${theme.spacing.largest}px 0`
+}));
 
 const ContentWrapper = styled("div")(({ theme }) => ({
   display: css.display.flex,

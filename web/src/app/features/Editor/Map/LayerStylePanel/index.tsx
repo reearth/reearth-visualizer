@@ -5,6 +5,7 @@ import { styled } from "@reearth/services/theme";
 import { css } from "@reearth/services/theme/reearthTheme/common";
 import { FC, useCallback, useMemo } from "react";
 
+import { useEditorReadOnly } from "../../readOnly";
 import { useMapPage } from "../context";
 
 import LayerStyleEditor from "./Editor";
@@ -27,6 +28,7 @@ const StylesPanel: FC<Props> = ({ showCollapseArea, areaRef }) => {
   } = useMapPage();
 
   const t = useT();
+  const readOnly = useEditorReadOnly();
 
   const handleSelectLayerStyle = useCallback(
     (id?: string) => {
@@ -64,6 +66,7 @@ const StylesPanel: FC<Props> = ({ showCollapseArea, areaRef }) => {
       <LayerStyleManager onClick={() => handleSelectLayerStyle(undefined)}>
         <ActionsWrapper>
           <PresetLayerStyle
+            disabled={readOnly}
             layerStyles={layerStyles}
             onLayerStyleAdd={handleLayerStyleAdd}
             onLayerStyleSelect={handleSelectLayerStyle}
@@ -71,7 +74,7 @@ const StylesPanel: FC<Props> = ({ showCollapseArea, areaRef }) => {
           <IconButton
             icon="return"
             size="large"
-            disabled={!selectedLayer || !selectedLayerStyleId}
+            disabled={readOnly || !selectedLayer || !selectedLayerStyleId}
             onClick={handleApplyLayerStyle}
             stopPropagationOnClick
             placement="top"
@@ -88,6 +91,7 @@ const StylesPanel: FC<Props> = ({ showCollapseArea, areaRef }) => {
                 onLayerStyleNameUpdate={handleLayerStyleNameUpdate}
                 onSelect={() => handleSelectLayerStyle(layerStyle.id)}
                 onDelete={() => handleLayerStyleDelete(layerStyle.id)}
+                readOnly={readOnly}
                 selected={layerStyle.id === selectedLayerStyleId}
               />
             ))}

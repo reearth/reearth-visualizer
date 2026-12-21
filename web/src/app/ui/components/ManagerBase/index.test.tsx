@@ -114,5 +114,24 @@ describe("Manager Components", () => {
 
       expect(screen.getByText("Delete Items")).toBeInTheDocument();
     });
+
+    test("keeps the selection bar but blocks delete when deleteDisabled", () => {
+      const handleDelete = vi.fn();
+      render(
+        <ManagerHeader
+          enableDelete
+          deleteDisabled
+          selectedIds={["item1"]}
+          deleteText="1 Asset selected"
+          onDelete={handleDelete}
+        />
+      );
+
+      expect(screen.getByText("1 Asset selected")).toBeInTheDocument();
+      const buttons = screen.getAllByRole("button");
+      // The bar is [cancel selection, delete]; delete comes last.
+      fireEvent.click(buttons[buttons.length - 1]);
+      expect(handleDelete).not.toHaveBeenCalled();
+    });
   });
 });

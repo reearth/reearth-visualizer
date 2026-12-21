@@ -17,17 +17,22 @@ import { type PluginItem } from ".";
 type PluginListItemProps = {
   plugin: PluginItem;
   uninstallPlugin: (pluginId: string) => void;
+  /** Shows the installed state without the uninstall action. */
+  readOnly?: boolean;
 };
 
 const PluginListItem: FC<PluginListItemProps> = ({
   plugin: { title, pluginId, isInstalled, bodyMarkdown },
-  uninstallPlugin
+  uninstallPlugin,
+  readOnly
 }) => {
   const t = useT();
   const theme = useTheme();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [hovered, setHovered] = useState(false);
+  const [hoveredState, setHovered] = useState(false);
+  // Read-only rows never switch to the "Uninstall" state on hover.
+  const hovered = hoveredState && !readOnly;
   const [collapsed, setCollapsed] = useState(true);
 
   const version = pluginId.split("~")[2] ?? "x.x.x";
@@ -64,8 +69,9 @@ const PluginListItem: FC<PluginListItemProps> = ({
           onMouseEnter={() => setHovered(true)}
           onMouseLeave={() => setHovered(false)}
           minWidth={153}
+          disabled={readOnly}
           onClick={
-            isInstalled
+            isInstalled && !readOnly
               ? (e) => {
                   setIsModalOpen(true);
                   e.stopPropagation();

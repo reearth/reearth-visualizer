@@ -39,6 +39,8 @@ export type ManagerHeaderProps = {
   // Extra filter controls, shown between the search box and the sort selector.
   filters?: ReactNode;
   enableDelete?: boolean;
+  /** Keeps the selection bar but disables its delete button. */
+  deleteDisabled?: boolean;
   deleteText?: string;
   selectedIds?: string[];
   onCancelSelect?: () => void;
@@ -61,6 +63,7 @@ export const ManagerHeader: FC<ManagerHeaderProps> = ({
   onSearch,
   filters,
   enableDelete,
+  deleteDisabled,
   deleteText,
   selectedIds,
   onCancelSelect,
@@ -159,6 +162,7 @@ export const ManagerHeader: FC<ManagerHeaderProps> = ({
             <IconButton
               icon="trash"
               appearance="simple"
+              disabled={deleteDisabled}
               onClick={handleDelete}
             />
           </DeleteBar>

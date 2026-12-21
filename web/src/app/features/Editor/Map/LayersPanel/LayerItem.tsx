@@ -26,6 +26,7 @@ import {
   useState
 } from "react";
 
+import { useEditorReadOnly } from "../../readOnly";
 import { useMapPage } from "../context";
 
 interface LayerItemProps {
@@ -44,6 +45,7 @@ const LayerItem: FC<LayerItemProps> = ({
   setEditingLayerNameId
 }) => {
   const t = useT();
+  const readOnly = useEditorReadOnly();
   const {
     selectedLayerId,
     handleLayerSelect,
@@ -105,25 +107,28 @@ const LayerItem: FC<LayerItemProps> = ({
     handleLayerVisibilityUpdate({ layerId: layer.id, visible: !layer.visible });
   }, [layer.id, layer.visible, handleLayerVisibilityUpdate]);
 
-  const optionsMenu: PopupMenuItem[] = [
-    {
-      id: "rename",
-      title: t("Rename"),
-      icon: "pencilSimple" as const,
-      onClick: () => {
-        // Delay entering edit mode until popup has fully closed and finished focus management
-        setTimeout(() => {
-          setEditingLayerNameId(layer.id);
-        }, 0);
-      }
-    },
-    {
-      id: "delete",
-      title: t("Delete"),
-      icon: "trash" as const,
-      onClick: () => setShowDeleteLayerConfirmModal(true)
-    }
-  ];
+  // Readers get no rename/delete menu.
+  const optionsMenu: PopupMenuItem[] | undefined = readOnly
+    ? undefined
+    : [
+        {
+          id: "rename",
+          title: t("Rename"),
+          icon: "pencilSimple" as const,
+          onClick: () => {
+            // Delay entering edit mode until popup has fully closed and finished focus management
+            setTimeout(() => {
+              setEditingLayerNameId(layer.id);
+            }, 0);
+          }
+        },
+        {
+          id: "delete",
+          title: t("Delete"),
+          icon: "trash" as const,
+          onClick: () => setShowDeleteLayerConfirmModal(true)
+        }
+      ];
 
   const hoverActions: EntryItemAction[] | undefined = useMemo(
     () =>
@@ -151,6 +156,7 @@ const LayerItem: FC<LayerItemProps> = ({
                   appearance="simple"
                   placement="top"
                   tooltipText={t("Visibility")}
+                  disabled={readOnly}
                   onClick={handleToggleLayerVisibility}
                 />
               ),
@@ -184,6 +190,7 @@ const LayerItem: FC<LayerItemProps> = ({
       layer.id,
       layer.visible,
       showCesiumIonWarning,
+      readOnly,
       t,
       handleZoomToLayer,
       handleToggleLayerVisibility,
@@ -246,7 +253,11 @@ const LayerItem: FC<LayerItemProps> = ({
               onBlur={handleTitleUpdate}
             />
           ) : (
-            <TitleWrapper onDoubleClick={() => setEditingLayerNameId(layer.id)}>
+            <TitleWrapper
+              onDoubleClick={
+                readOnly ? undefined : () => setEditingLayerNameId(layer.id)
+              }
+            >
               {localTitle}
             </TitleWrapper>
           )

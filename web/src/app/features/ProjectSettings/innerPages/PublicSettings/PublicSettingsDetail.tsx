@@ -52,6 +52,8 @@ type Props = {
   onUpdateBasicAuth: (settings: PublicBasicAuthSettingsType) => void;
   onUpdateAlias: (settings: PublicAliasSettingsType) => void;
   onUpdateGA?: (settings: PublicGASettingsType) => void;
+  /** Readers see the published-page settings but cannot change them. */
+  readOnly?: boolean;
 };
 
 type ExtensionComponentProps = (
@@ -68,7 +70,8 @@ const PublicSettingsDetail: FC<Props> = ({
   onUpdate,
   onUpdateBasicAuth,
   onUpdateAlias,
-  onUpdateGA
+  onUpdateGA,
+  readOnly
 }) => {
   const t = useT();
   const theme = useTheme();
@@ -223,6 +226,7 @@ const PublicSettingsDetail: FC<Props> = ({
             setLocalPublicInfo((s) => ({ ...s, publicTitle }));
           }}
           onChangeComplete={() => handleSubmitPublicInfo({})}
+          disabled={readOnly}
         />
         <TextAreaField
           title={t("Description")}
@@ -236,6 +240,7 @@ const PublicSettingsDetail: FC<Props> = ({
             setLocalPublicInfo((s) => ({ ...s, publicDescription }));
           }}
           onChangeComplete={() => handleSubmitPublicInfo({})}
+          disabled={readOnly}
         />
         <ThumbnailField>
           <AssetField
@@ -245,6 +250,7 @@ const PublicSettingsDetail: FC<Props> = ({
               "The Thumbnail setting will be applied to og:image."
             )}
             inputMethod="asset"
+            disabled={readOnly}
             assetsTypes={IMAGE_TYPES}
             value={localPublicInfo.publicImage}
             onChange={(publicImage) => {
@@ -271,6 +277,7 @@ const PublicSettingsDetail: FC<Props> = ({
               "The favicon setting will be applied to the icon shown in the browser tab."
             )}
             inputMethod="asset"
+            disabled={readOnly}
             assetsTypes={ICON_TYPES}
             value={localPublicInfo.publicIconImage}
             onChange={(publicIconImage) => {
@@ -300,6 +307,7 @@ const PublicSettingsDetail: FC<Props> = ({
             settingsItem={settingsItem}
             sceneId={sceneId}
             onUpdateAlias={onUpdateAlias}
+            readOnly={readOnly}
           />
         ) : (
           <ContentDescription>
@@ -316,7 +324,8 @@ const PublicSettingsDetail: FC<Props> = ({
       {extensions &&
         extensions.filter((ext) => ext.type === "publication").length > 0 &&
         enableCustomDomainExtension &&
-        accessToken && (
+        accessToken &&
+        !readOnly && (
           <SettingsFields>
             <TitleWrapper size="body" weight="bold">
               {t("Custom Domain")}
@@ -366,6 +375,7 @@ const PublicSettingsDetail: FC<Props> = ({
           title={t("Enable Basic Authorization")}
           value={localBasicAuthorization.isBasicAuthActive}
           onChange={handleBasicAuthEnableChange}
+          disabled={readOnly}
         />
         {localBasicAuthorization.isBasicAuthActive && (
           <>
@@ -375,7 +385,7 @@ const PublicSettingsDetail: FC<Props> = ({
               onChange={(basicAuthUsername: string) => {
                 setBasicAuthorization((s) => ({ ...s, basicAuthUsername }));
               }}
-              disabled={!localBasicAuthorization.isBasicAuthActive}
+              disabled={readOnly || !localBasicAuthorization.isBasicAuthActive}
               onChangeComplete={handleSubmitBasicAuthorization}
             />
             <InputField
@@ -384,7 +394,7 @@ const PublicSettingsDetail: FC<Props> = ({
               onChange={(basicAuthPassword: string) => {
                 setBasicAuthorization((s) => ({ ...s, basicAuthPassword }));
               }}
-              disabled={!localBasicAuthorization.isBasicAuthActive}
+              disabled={readOnly || !localBasicAuthorization.isBasicAuthActive}
               onChangeComplete={handleSubmitBasicAuthorization}
             />
           </>
@@ -398,6 +408,7 @@ const PublicSettingsDetail: FC<Props> = ({
           title={t("Enable Google Analytics")}
           value={localGA.enableGa ?? false}
           onChange={handleGAEnableChange}
+          disabled={readOnly}
         />
         {localGA.enableGa && (
           <InputField
@@ -407,6 +418,7 @@ const PublicSettingsDetail: FC<Props> = ({
               setLocalGA((s) => ({ ...s, trackingId }));
             }}
             onChangeComplete={handleTrackingIdChange}
+            disabled={readOnly}
           />
         )}
       </SettingsFields>

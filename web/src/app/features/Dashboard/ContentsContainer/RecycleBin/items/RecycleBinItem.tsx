@@ -17,12 +17,15 @@ import ProjectDeleteModal from "../ProjectDeleteModal";
 type Prop = {
   project: DeletedProject;
   disabled?: boolean;
+  /** Reader role: recover and delete are disabled with an explanation. */
+  readOnly?: boolean;
   onProjectDelete: () => Promise<boolean>;
   onProjectRecovery?: () => void;
 };
 const RecycleBinItem: FC<Prop> = ({
   project,
   disabled,
+  readOnly,
   onProjectRecovery,
   onProjectDelete
 }) => {
@@ -47,25 +50,29 @@ const RecycleBinItem: FC<Prop> = ({
     if (deleted) setDeleteModalVisible(false);
   }, [onProjectDelete]);
 
-  const popupMenu: PopupMenuItem[] = useMemo(
-    () => [
+  const popupMenu: PopupMenuItem[] = useMemo(() => {
+    const readOnlyNotice = readOnly
+      ? t("Readers can't restore or delete projects. Ask an Owner or Admin.")
+      : undefined;
+    return [
       {
         id: "recover",
         title: t("Recover"),
         icon: "arrowCounterClockWise",
-        disabled,
+        disabled: disabled || readOnly,
+        description: readOnlyNotice,
         onClick: () => onProjectRecovery?.()
       },
       {
         id: "delete",
         title: t("Delete"),
         icon: "trash",
-        disabled,
+        disabled: disabled || readOnly,
+        description: readOnlyNotice,
         onClick: handleDeleteModalOpen
       }
-    ],
-    [t, disabled, onProjectRecovery, handleDeleteModalOpen]
-  );
+    ];
+  }, [t, disabled, readOnly, onProjectRecovery, handleDeleteModalOpen]);
 
   return (
     <Card data-testid={`recycle-bin-item-${project.name}`}>

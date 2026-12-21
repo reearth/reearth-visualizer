@@ -1,12 +1,17 @@
 import { Workspace } from "@reearth/app/features/Dashboard/type";
 import useWorkspaceManagementMenu from "@reearth/app/hooks/useWorkspaceManagementMenu";
 import {
+  findMemberRole,
+  getRoleDisplayName
+} from "@reearth/app/hooks/useWorkspaceRole";
+import {
   Icon,
   PopupMenu,
   PopupMenuItem,
   Typography
 } from "@reearth/app/lib/reearth-ui";
 import { isValidUrl } from "@reearth/app/utils/url";
+import { useMe } from "@reearth/services/api/user";
 import {
   appFeature,
   generateExternalUrl
@@ -16,7 +21,7 @@ import { useAddWorkspaceModal } from "@reearth/services/state";
 import { styled, useTheme } from "@reearth/services/theme";
 import { css } from "@reearth/services/theme/reearthTheme/common";
 import { ProjectType } from "@reearth/types";
-import { FC, useMemo } from "react";
+import { FC, useCallback, useMemo } from "react";
 
 export type Project = {
   id?: string;
@@ -46,6 +51,14 @@ const Profile: FC<ProfileProps> = ({
   const t = useT();
   const theme = useTheme();
   const [, setAddWorkspaceModal] = useAddWorkspaceModal();
+  const { me } = useMe();
+  const meId = me?.id;
+
+  // The signed-in user's role in a workspace, shown under its name.
+  const getRoleLabel = useCallback(
+    (w?: Workspace) => getRoleDisplayName(t, findMemberRole(w, meId)),
+    [meId, t]
+  );
 
   const { workspaceManagementMenu } = useWorkspaceManagementMenu({
     workspaceId: currentWorkspace?.id,
@@ -59,6 +72,7 @@ const Profile: FC<ProfileProps> = ({
     const toItem = (w: Workspace): PopupMenuItem => ({
       id: w.id || "",
       title: w.name,
+      description: getRoleLabel(w),
       personal: w.personal,
       selected: currentWorkspace?.id === w.id,
       customIcon: (
@@ -116,17 +130,23 @@ const Profile: FC<ProfileProps> = ({
     currentWorkspace?.alias,
     onWorkspaceChange,
     theme.primary.main,
-    setAddWorkspaceModal
+    setAddWorkspaceModal,
+    getRoleLabel
   ]);
 
   const popupMenu: PopupMenuItem[] = useMemo(
     () => [
-      { id: "header-workspace", isHeader: true, title: t("Workspace") },
+      {
+        id: "header-workspace",
+        isHeader: true,
+        title: t("Current workspace")
+      },
       {
         id: "workspace",
         dataTestid: "profile-switchWorkspace",
         hasBorderBottom: true,
         title: currentWorkspace?.name,
+        description: getRoleLabel(currentWorkspace),
         customIcon: (
           <WorkspaceLabel>
             <AvatarOnMenu data-testid="profile-workspace-avatar">
@@ -146,8 +166,8 @@ const Profile: FC<ProfileProps> = ({
       ...workspaceManagementMenu
     ],
     [
-      currentWorkspace?.name,
-      currentWorkspace?.photoURL,
+      currentWorkspace,
+      getRoleLabel,
       submenuItems,
       t,
       workspaceManagementMenu

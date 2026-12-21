@@ -261,3 +261,43 @@ describe("Project hooks - handleProjectRemove", () => {
     );
   });
 });
+
+describe("Project hooks - readOnly (Reader role)", () => {
+  const menuItem = (
+    items: ReturnType<typeof useHooks>["popupMenu"],
+    id: string
+  ) => items.find((item) => item.id === id);
+
+  it("disables rename and move-to-recycle-bin, keeping view actions", () => {
+    const { result } = renderHook(() =>
+      useHooks({ project: baseProject, readOnly: true })
+    );
+    const menu = result.current.popupMenu;
+    expect(menuItem(menu, "rename")?.disabled).toBe(true);
+    expect(menuItem(menu, "remove")?.disabled).toBe(true);
+    expect(menuItem(menu, "rename")?.description).toBeTruthy();
+    expect(menuItem(menu, "setting")?.disabled).toBeFalsy();
+    expect(menuItem(menu, "assets")?.disabled).toBeFalsy();
+    expect(menuItem(menu, "export")?.disabled).toBeFalsy();
+  });
+
+  it("ignores double-click rename", () => {
+    vi.useFakeTimers();
+    const { result } = renderHook(() =>
+      useHooks({ project: baseProject, readOnly: true })
+    );
+    act(() => {
+      menuItem(result.current.popupMenu, "rename")?.onClick?.("rename");
+      vi.runAllTimers();
+    });
+    expect(result.current.isEditing).toBe(false);
+    vi.useRealTimers();
+  });
+
+  it("leaves every action enabled when not read-only", () => {
+    const { result } = renderHook(() => useHooks({ project: baseProject }));
+    expect(
+      result.current.popupMenu.every((item) => !item.disabled)
+    ).toBe(true);
+  });
+});

@@ -15,6 +15,8 @@ type LayerStyleItemProps = {
   onDelete?: () => void;
   onOpenChange?: (isOpen: boolean) => void;
   onLayerStyleNameUpdate: (inp: LayerStyleNameUpdateProps) => void;
+  /** Hides rename/delete for users who can't edit the project. */
+  readOnly?: boolean;
 };
 
 const LayerStyleItem: FC<LayerStyleItemProps> = ({
@@ -23,7 +25,8 @@ const LayerStyleItem: FC<LayerStyleItemProps> = ({
   selected,
   onSelect,
   onDelete,
-  onLayerStyleNameUpdate
+  onLayerStyleNameUpdate,
+  readOnly
 }) => {
   const t = useT();
   const [localName, setLocalName] = useState(name);
@@ -57,31 +60,37 @@ const LayerStyleItem: FC<LayerStyleItemProps> = ({
             onBlur={handleNameUpdate}
           />
         ) : (
-          <TitleWrapper onDoubleClick={() => setIsEditing(true)}>
+          <TitleWrapper
+            onDoubleClick={readOnly ? undefined : () => setIsEditing(true)}
+          >
             {localName}
           </TitleWrapper>
         )
       }
       highlighted={selected}
       onClick={handleClick}
-      optionsMenu={[
-        {
-          id: "rename",
-          title: t("Rename"),
-          icon: "pencilSimple" as const,
-          onClick: () => {
-            setTimeout(() => {
-              setIsEditing(true);
-            }, 0);
-          }
-        },
-        {
-          id: "delete",
-          title: t("Delete"),
-          icon: "trash" as const,
-          onClick: onDelete
-        }
-      ]}
+      optionsMenu={
+        readOnly
+          ? undefined
+          : [
+              {
+                id: "rename",
+                title: t("Rename"),
+                icon: "pencilSimple" as const,
+                onClick: () => {
+                  setTimeout(() => {
+                    setIsEditing(true);
+                  }, 0);
+                }
+              },
+              {
+                id: "delete",
+                title: t("Delete"),
+                icon: "trash" as const,
+                onClick: onDelete
+              }
+            ]
+      }
     />
   );
 };

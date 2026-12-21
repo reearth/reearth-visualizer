@@ -29,13 +29,16 @@ export type AliasSettingProps = {
   sceneId?: string;
   settingsItem?: SettingsProjectWithTypename | StoryWithTypename;
   onUpdateAlias?: (settings: PublicAliasSettingsType) => void;
+  /** Readers can copy and open the URL but not reset or edit the alias. */
+  readOnly?: boolean;
 };
 
 const AliasSetting: FC<AliasSettingProps> = ({
   isStory,
   sceneId,
   settingsItem,
-  onUpdateAlias
+  onUpdateAlias,
+  readOnly
 }) => {
   const t = useT();
   const { validateSceneAlias } = useValidateSceneAlias();
@@ -131,7 +134,7 @@ const AliasSetting: FC<AliasSettingProps> = ({
           title={t("Reset")}
           icon="pencilLine"
           size="small"
-          disabled={isDisabled}
+          disabled={readOnly || isDisabled}
           onClick={handleCleanAlias}
         />
 
@@ -141,6 +144,7 @@ const AliasSetting: FC<AliasSettingProps> = ({
           icon="pencilSimple"
           size="small"
           onClick={handleOpen}
+          disabled={readOnly}
         />
 
         {open && (

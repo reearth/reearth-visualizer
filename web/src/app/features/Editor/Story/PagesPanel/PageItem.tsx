@@ -8,6 +8,7 @@ import { styled } from "@reearth/services/theme";
 import { css } from "@reearth/services/theme/reearthTheme/common";
 import { FC, useCallback, useMemo, useState } from "react";
 
+import { useEditorReadOnly } from "../../readOnly";
 import { useStoryPage } from "../context";
 
 interface PageItemProps {
@@ -24,6 +25,7 @@ const PageItem: FC<PageItemProps> = ({
   isDragging
 }) => {
   const t = useT();
+  const readOnly = useEditorReadOnly();
   const {
     selectedStoryPage,
     handleStoryPageSelect,
@@ -105,7 +107,9 @@ const PageItem: FC<PageItemProps> = ({
             />
           ) : (
             <TitleWrapper
-              onDoubleClick={() => setEditingPageNameId(storyPage.id)}
+              onDoubleClick={
+                readOnly ? undefined : () => setEditingPageNameId(storyPage.id)
+              }
             >
               {hasEmptySpace || !title ? t("Untitled") : title}
             </TitleWrapper>
@@ -115,7 +119,7 @@ const PageItem: FC<PageItemProps> = ({
         highlighted={selectedStoryPage?.id === storyPage.id}
         disableHover={isDragging}
         onClick={handleStoryPageItemClick}
-        optionsMenu={optionsMenu}
+        optionsMenu={readOnly ? undefined : optionsMenu}
         optionsMenuWidth={100}
       />
     </Wrapper>

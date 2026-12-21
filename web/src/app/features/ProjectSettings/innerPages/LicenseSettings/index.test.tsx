@@ -91,4 +91,13 @@ describe("LicenseSettings", () => {
       license: "A rewritten license"
     });
   });
+
+  it("is read-only for Readers: no template picker, no actions, editor disabled", () => {
+    render(<LicenseSettings projectMetadata={projectMetadata} readOnly />);
+
+    expect(editor()).toBeDisabled();
+    expect(screen.queryByTestId("license-template-trigger")).toBeNull();
+    expect(screen.queryByTestId("license-cancel-changes-btn")).toBeNull();
+    expect(screen.queryByTestId("license-save-btn")).toBeNull();
+  });
 });

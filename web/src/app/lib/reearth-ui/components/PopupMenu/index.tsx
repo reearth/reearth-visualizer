@@ -47,6 +47,8 @@ export type PopupMenuItem = {
 
 export type PopupMenuProps = {
   label?: string | ReactNode;
+  /** Secondary line under a string label, used by nested submenu triggers. */
+  labelDescription?: string;
   icon?: IconName;
   iconColor?: string;
   menu: PopupMenuItem[];
@@ -68,6 +70,7 @@ export type PopupMenuProps = {
 
 export const PopupMenu: FC<PopupMenuProps> = ({
   label,
+  labelDescription,
   menu,
   nested,
   width,
@@ -168,7 +171,8 @@ export const PopupMenu: FC<PopupMenuProps> = ({
         key={id}
         size={size}
         disabled={disabled}
-        alignTop={!!description}
+        // Avatar-style custom icons stay centred against a two-line row.
+        alignTop={!!description && !customIcon}
         onClick={(e) => {
           if (disabled) return;
           // A click on a submenu row's own trigger only toggles the submenu;
@@ -214,6 +218,7 @@ export const PopupMenu: FC<PopupMenuProps> = ({
           {subItem ? (
             <PopupMenu
               label={title}
+              labelDescription={description}
               menu={subItem}
               width={width}
               minWidth={minWidth}
@@ -281,7 +286,14 @@ export const PopupMenu: FC<PopupMenuProps> = ({
       return (
         <LabelWrapper size={size} nested={!!nested}>
           {icon && <Icon icon={icon} size="small" aria-hidden="true" />}
-          <Label nested={!!nested}>{label}</Label>
+          {labelDescription ? (
+            <TextWrapper>
+              <Label nested={!!nested}>{label}</Label>
+              <Description>{labelDescription}</Description>
+            </TextWrapper>
+          ) : (
+            <Label nested={!!nested}>{label}</Label>
+          )}
           <Icon
             color={theme.content.weak}
             icon={nested ? "caretRight" : "caretDown"}

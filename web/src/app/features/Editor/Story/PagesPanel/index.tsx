@@ -1,10 +1,12 @@
 import { Button, DragAndDropList } from "@reearth/app/lib/reearth-ui";
+import { ReadOnlyTooltip } from "@reearth/app/ui/components";
 import { Panel, PanelProps } from "@reearth/app/ui/layout";
 import { useT } from "@reearth/services/i18n/hooks";
 import { styled } from "@reearth/services/theme";
 import { css } from "@reearth/services/theme/reearthTheme/common";
 import { FC, useCallback, useEffect, useMemo, useState } from "react";
 
+import { useEditorReadOnly } from "../../readOnly";
 import { useStoryPage } from "../context";
 
 import PageItem from "./PageItem";
@@ -64,6 +66,7 @@ const PagesPanel: FC<Props> = ({ showCollapseArea, areaRef }) => {
   }, [storyPages]);
 
   const t = useT();
+  const readOnly = useEditorReadOnly();
 
   return (
     <Panel
@@ -76,13 +79,20 @@ const PagesPanel: FC<Props> = ({ showCollapseArea, areaRef }) => {
       areaRef={areaRef}
     >
       <ButtonWrapper>
-        <Button
-          icon="plus"
-          title={t("New Page")}
-          size="small"
+        <ReadOnlyTooltip
+          active={readOnly}
+          text={t("Readers can't add pages. Ask an Owner or Admin.")}
           extendWidth
-          onClick={() => handleStoryPageAdd(false)}
-        />
+        >
+          <Button
+            icon="plus"
+            title={t("New Page")}
+            size="small"
+            extendWidth
+            disabled={readOnly}
+            onClick={() => handleStoryPageAdd(false)}
+          />
+        </ReadOnlyTooltip>
       </ButtonWrapper>
       <Wrapper>
         {!!draggableStoryPageItems && (
@@ -91,7 +101,7 @@ const PagesPanel: FC<Props> = ({ showCollapseArea, areaRef }) => {
             handleClassName={PAGES_DRAG_HANDLE_CLASS_NAME}
             onMoveEnd={handleMoveEnd}
             onMoveStart={handleMoveStart}
-            dragDisabled={false}
+            dragDisabled={readOnly}
           />
         )}
       </Wrapper>

@@ -5,7 +5,12 @@ import { FC, ReactNode } from "react";
 import { Icon, IconName } from "../Icon";
 import { Typography } from "../Typography";
 
-export type BannerVariant = "info" | "warning" | "error" | "success";
+export type BannerVariant =
+  | "info"
+  | "neutral"
+  | "warning"
+  | "error"
+  | "success";
 
 export type BannerProps = {
   children: ReactNode;
@@ -32,6 +37,12 @@ export const Banner: FC<BannerProps> = ({
     info: {
       bg: theme.secondary.weak,
       border: theme.secondary.strong,
+      text: theme.content.main,
+      icon: "informationCircle"
+    },
+    neutral: {
+      bg: theme.bg[1],
+      border: theme.outline.weak,
       text: theme.content.main,
       icon: "informationCircle"
     },

@@ -18,13 +18,16 @@ type Props = {
   onProjectUpdate?: (project: Partial<ProjectType>, projectId: string) => void;
   onProjectSelect?: (e?: MouseEvent<Element>, projectId?: string) => void;
   onProjectRemove?: (projectId: string) => Promise<boolean>;
+  /** Reader role: rename and move-to-recycle-bin are disabled. */
+  readOnly?: boolean;
 };
 
 export default ({
   project,
   onProjectUpdate,
   onProjectSelect,
-  onProjectRemove
+  onProjectRemove,
+  readOnly
 }: Props) => {
   const t = useT();
   const { publishStory } = useStoryMutations();
@@ -65,9 +68,10 @@ export default ({
   }, [project, projectName, onProjectUpdate]);
 
   const handleProjectNameEdit = useCallback(() => {
+    if (readOnly) return;
     setIsEditing(true);
     onProjectSelect?.(undefined);
-  }, [onProjectSelect]);
+  }, [onProjectSelect, readOnly]);
 
   const handleExportProject = useCallback(async () => {
     if (!project.id) return;
@@ -83,11 +87,17 @@ export default ({
     setProjectRemoveModalVisible(value);
   }, []);
 
+  const readOnlyNotice = readOnly
+    ? t("Readers can't edit projects. Ask an Owner or Admin.")
+    : undefined;
+
   const popupMenu: PopupMenuItem[] = [
     {
       id: "rename",
       title: t("Rename"),
       icon: "pencilLine",
+      disabled: readOnly,
+      description: readOnlyNotice,
       onClick: () => {
         setTimeout(() => {
           handleProjectNameEdit?.();
@@ -117,6 +127,8 @@ export default ({
       id: "remove",
       title: t("Move to Recycle Bin"),
       icon: "trash",
+      disabled: readOnly,
+      description: readOnlyNotice,
       onClick: () => handleProjectRemoveModal(true)
     }
   ];
