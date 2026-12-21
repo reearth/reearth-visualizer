@@ -58,6 +58,18 @@ test.describe("Popup Plugin API — semantic (webkit)", () => {
     await expect(pluginFixture.popupFrameElement).toBeHidden();
   };
 
+  const probeCount = async () =>
+    Number(await pluginFixture.iframe.locator("#popup-probe-count").textContent());
+  // Opens and closes the popup once, and waits until the plugin has got the
+  // close event of the fixture (so every close handler has run).
+  const openPopupAndClose = async () => {
+    await showPopup();
+    await expect(popupInner()).toBeVisible();
+    await clickPlugin("Popup Close");
+    await expectPopupClosed();
+    await expect.poll(() => pluginFixture.popupClosedCount()).toBe(openedCount);
+  };
+
   test.beforeAll(async ({ browser }) => {
     context = await createIAPContext(browser, REEARTH_WEB_E2E_BASEURL ?? "", {
       storageState: STORAGE_STATE
@@ -167,5 +179,37 @@ test.describe("Popup Plugin API — semantic (webkit)", () => {
 
     await expectPopupClosed();
     await expect.poll(() => pluginFixture.popupClosedCount()).toBe(before + 1);
+  });
+  test("popup.on close without once is called on every close", async () => {
+    test.info().annotations.push({
+      type: "story",
+      description: "PLUGIN-POP-007"
+    });
+
+    const before = await probeCount();
+    await clickPlugin("Popup Probe On");
+
+    await openPopupAndClose();
+    await openPopupAndClose();
+
+    await expect.poll(probeCount).toBe(before + 2);
+    await clickPlugin("Popup Probe Off");
+  });
+
+  // The plugin sandbox seems to pass a new host function on each call, and the
+  // adapter removes handlers by identity, so off does not remove the handler.
+  test.fixme("popup.off stops the close event", async () => {
+    test.info().annotations.push({
+      type: "story",
+      description: "PLUGIN-POP-008"
+    });
+
+    const before = await probeCount();
+    await clickPlugin("Popup Probe On");
+    await clickPlugin("Popup Probe Off");
+
+    await openPopupAndClose();
+
+    expect(await probeCount()).toBe(before);
   });
 });

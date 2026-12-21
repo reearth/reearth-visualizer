@@ -47,13 +47,18 @@ reearth.ui.show(`
   <button id="modal-post">Modal Post</button>
   <button id="modal-update">Modal Update</button>
   <button id="modal-close">Modal Close</button>
+  <button id="modal-probe-on">Modal Probe On</button>
+  <button id="modal-probe-off">Modal Probe Off</button>
   <output id="modal-closed-count">0</output>
+  <output id="modal-probe-count">0</output>
   <script>
     [
       ["modal-show", "modal-show"],
       ["modal-post", "modal-post"],
       ["modal-update", "modal-update"],
-      ["modal-close", "modal-close"]
+      ["modal-close", "modal-close"],
+      ["modal-probe-on", "modal-probe-on"],
+      ["modal-probe-off", "modal-probe-off"]
     ].forEach(function(pair) {
       document.getElementById(pair[0]).addEventListener("click", function() {
         parent.postMessage({ action: pair[1] }, "*");
@@ -64,6 +69,10 @@ reearth.ui.show(`
         var out = document.getElementById("modal-closed-count");
         out.textContent = String(Number(out.textContent) + 1);
       }
+      if (e.data && e.data.action === "modal-probe-closed") {
+        var probe = document.getElementById("modal-probe-count");
+        probe.textContent = String(Number(probe.textContent) + 1);
+      }
     });
   </script>
 
@@ -72,13 +81,18 @@ reearth.ui.show(`
   <button id="popup-post">Popup Post</button>
   <button id="popup-update">Popup Update</button>
   <button id="popup-close">Popup Close</button>
+  <button id="popup-probe-on">Popup Probe On</button>
+  <button id="popup-probe-off">Popup Probe Off</button>
   <output id="popup-closed-count">0</output>
+  <output id="popup-probe-count">0</output>
   <script>
     [
       ["popup-show", "popup-show"],
       ["popup-post", "popup-post"],
       ["popup-update", "popup-update"],
-      ["popup-close", "popup-close"]
+      ["popup-close", "popup-close"],
+      ["popup-probe-on", "popup-probe-on"],
+      ["popup-probe-off", "popup-probe-off"]
     ].forEach(function(pair) {
       document.getElementById(pair[0]).addEventListener("click", function() {
         parent.postMessage({ action: pair[1] }, "*");
@@ -88,6 +102,10 @@ reearth.ui.show(`
       if (e.data && e.data.action === "popup-closed") {
         var out = document.getElementById("popup-closed-count");
         out.textContent = String(Number(out.textContent) + 1);
+      }
+      if (e.data && e.data.action === "popup-probe-closed") {
+        var probe = document.getElementById("popup-probe-count");
+        probe.textContent = String(Number(probe.textContent) + 1);
       }
     });
   </script>
@@ -354,6 +372,16 @@ reearth.extension.on("message", function(msg) {
     reearth.modal.update({ width: 500, height: 200 });
   } else if (action === "modal-close") {
     reearth.modal.close();
+  } else if (action === "modal-probe-on") {
+    // A plain "on" (not once): the handler stays until "off".
+    globalThis.__modalProbe = function() {
+      reearth.ui.postMessage({ action: "modal-probe-closed" });
+    };
+    reearth.modal.on("close", globalThis.__modalProbe);
+  } else if (action === "modal-probe-off") {
+    if (globalThis.__modalProbe) {
+      reearth.modal.off("close", globalThis.__modalProbe);
+    }
   }
 
   // ── popup-test.js ──
@@ -376,6 +404,16 @@ reearth.extension.on("message", function(msg) {
     reearth.popup.update({ width: 500, height: 200 });
   } else if (action === "popup-close") {
     reearth.popup.close();
+  } else if (action === "popup-probe-on") {
+    // A plain "on" (not once): the handler stays until "off".
+    globalThis.__popupProbe = function() {
+      reearth.ui.postMessage({ action: "popup-probe-closed" });
+    };
+    reearth.popup.on("close", globalThis.__popupProbe);
+  } else if (action === "popup-probe-off") {
+    if (globalThis.__popupProbe) {
+      reearth.popup.off("close", globalThis.__popupProbe);
+    }
   }
 
   // ── timeline-test.js ──
