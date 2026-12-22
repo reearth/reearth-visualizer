@@ -52,6 +52,91 @@ function loadAuthToken(): {
   return null;
 }
 
+type Project = { id: string; name: string };
+
+// Deletes this run's projects (active and in the recycle bin) on one backend.
+async function cleanupRunProjects(client: GraphQLClient, label: string) {
+  const { data: meData } = await client.query<{
+    me: { myWorkspaceId: string };
+  }>(GET_ME);
+  const workspaceId = meData.me.myWorkspaceId;
+
+  // Collect active e2e projects
+  const { data: activeData } = await client.query<{
+    projects: { nodes: Project[] };
+  }>(GET_PROJECTS, {
+    workspaceId,
+    pagination: { first: 500 },
+    keyword: E2E_PROJECT_PREFIX
+  });
+
+  const activeProjects = activeData.projects.nodes.filter((p) =>
+    p.name.startsWith(E2E_PROJECT_PREFIX)
+  );
+
+  // Collect soft-deleted e2e projects (recycle bin), paginating through all pages.
+  // If a page fails, keep what was collected and still delete the active projects.
+  const deletedProjects: Project[] = [];
+  let cursor: string | null = null;
+  try {
+    do {
+      const res: {
+        data: {
+          deletedProjects: {
+            pageInfo: { hasNextPage: boolean; endCursor: string | null };
+            nodes: Project[];
+          };
+        };
+      } = await client.query(GET_DELETED_PROJECTS, {
+        workspaceId,
+        pagination: { first: 100, ...(cursor ? { after: cursor } : {}) }
+      });
+      deletedProjects.push(
+        ...res.data.deletedProjects.nodes.filter((p) =>
+          p.name.startsWith(E2E_PROJECT_PREFIX)
+        )
+      );
+      cursor = res.data.deletedProjects.pageInfo.hasNextPage
+        ? res.data.deletedProjects.pageInfo.endCursor
+        : null;
+    } while (cursor);
+  } catch (err) {
+    console.warn(
+      `[teardown] (${label}) Could not read the recycle bin (non-fatal):`,
+      err
+    );
+  }
+
+  const all = [...activeProjects, ...deletedProjects];
+
+  if (all.length === 0) {
+    console.log(`[teardown] (${label}) No leaked e2e projects found.`);
+    return;
+  }
+
+  console.log(
+    `[teardown] (${label}) Cleaning up ${all.length} leaked e2e project(s)…`
+  );
+
+  for (const project of all) {
+    await client
+      .mutate(UPDATE_PROJECT, {
+        input: { projectId: project.id, deleted: true }
+      })
+      .catch(() => {});
+    await client
+      .mutate(DELETE_PROJECT, { input: { projectId: project.id } })
+      .catch((err) => {
+        console.warn(
+          `[teardown] Could not delete "${project.name}" (${project.id}):`,
+          err
+        );
+      });
+  }
+
+  console.log(`[teardown] (${label}) e2e project cleanup complete.`);
+}
+
 async function globalTeardown(_config: FullConfig) {
   const auth = loadAuthToken();
   if (!auth) {
@@ -70,81 +155,23 @@ async function globalTeardown(_config: FullConfig) {
   });
   if (!ctx) return;
   try {
-    // Same API the web under test uses (e.g. OSS API behind a PR preview),
-    // like global setup cleanup. Otherwise this run's projects would be missed.
-    const client =
-      (await getOSSClient(ctx)) ??
-      new GraphQLClient(ctx, auth.token, auth.extraHeaders);
-
-    const { data: meData } = await client.query<{
-      me: { myWorkspaceId: string };
-    }>(GET_ME);
-    const workspaceId = meData.me.myWorkspaceId;
-
-    // Collect active e2e projects
-    const { data: activeData } = await client.query<{
-      projects: { nodes: { id: string; name: string }[] };
-    }>(GET_PROJECTS, {
-      workspaceId,
-      pagination: { first: 500 },
-      keyword: E2E_PROJECT_PREFIX
+    // The web under test may use a different API than REEARTH_E2E_API_URL (e.g.
+    // the OSS API behind a PR preview). UI tests create projects on the web's
+    // API and API tests on the configured one, so clean both when they differ.
+    const clients: { label: string; client: GraphQLClient }[] = [];
+    const webClient = await getOSSClient(ctx);
+    if (webClient) clients.push({ label: "web API", client: webClient });
+    clients.push({
+      label: "configured API",
+      client: new GraphQLClient(ctx, auth.token, auth.extraHeaders)
     });
 
-    const activeProjects = activeData.projects.nodes.filter((p) =>
-      p.name.startsWith(E2E_PROJECT_PREFIX)
-    );
-
-    // Collect soft-deleted e2e projects (recycle bin), paginating through all pages
-    const deletedProjects: { id: string; name: string }[] = [];
-    let cursor: string | null = null;
-    do {
-      const res: {
-        data: {
-          deletedProjects: {
-            pageInfo: { hasNextPage: boolean; endCursor: string | null };
-            nodes: { id: string; name: string }[];
-          };
-        };
-      } = await client.query(GET_DELETED_PROJECTS, {
-        workspaceId,
-        pagination: { first: 100, ...(cursor ? { after: cursor } : {}) }
+    for (const { label, client } of clients) {
+      // One backend failing must not skip the other one.
+      await cleanupRunProjects(client, label).catch((err) => {
+        console.warn(`[teardown] (${label}) Cleanup error (non-fatal):`, err);
       });
-      deletedProjects.push(
-        ...res.data.deletedProjects.nodes.filter((p) =>
-          p.name.startsWith(E2E_PROJECT_PREFIX)
-        )
-      );
-      cursor = res.data.deletedProjects.pageInfo.hasNextPage
-        ? res.data.deletedProjects.pageInfo.endCursor
-        : null;
-    } while (cursor);
-
-    const all = [...activeProjects, ...deletedProjects];
-
-    if (all.length === 0) {
-      console.log("[teardown] No leaked e2e projects found.");
-      return;
     }
-
-    console.log(`[teardown] Cleaning up ${all.length} leaked e2e project(s)…`);
-
-    for (const project of all) {
-      await client
-        .mutate(UPDATE_PROJECT, {
-          input: { projectId: project.id, deleted: true }
-        })
-        .catch(() => {});
-      await client
-        .mutate(DELETE_PROJECT, { input: { projectId: project.id } })
-        .catch((err) => {
-          console.warn(
-            `[teardown] Could not delete "${project.name}" (${project.id}):`,
-            err
-          );
-        });
-    }
-
-    console.log("[teardown] e2e project cleanup complete.");
   } catch (err) {
     // Best-effort: never let teardown failures mask a green suite
     console.warn("[teardown] Cleanup error (non-fatal):", err);
