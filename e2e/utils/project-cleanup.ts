@@ -11,6 +11,8 @@ import {
   GET_PROJECTS
 } from "../api/graphql/queries";
 
+import { E2E_PREFIX, isStale } from "./run-id";
+
 const apiTokenPath = path.join(__dirname, "../.auth/api-token.json");
 const storagePath = path.join(__dirname, "../.auth/user.json");
 
@@ -219,7 +221,7 @@ async function performRecycleBinCleanup(client: GraphQLClient): Promise<void> {
       deletedProjects(workspaceId: $workspaceId, pagination: $pagination) {
         totalCount
         pageInfo { hasNextPage endCursor }
-        nodes { id name }
+        nodes { id name updatedAt }
       }
     }
   `;
@@ -228,14 +230,13 @@ async function performRecycleBinCleanup(client: GraphQLClient): Promise<void> {
     deletedProjects: {
       totalCount: number;
       pageInfo: { hasNextPage: boolean; endCursor: string | null };
-      nodes: { id: string; name: string }[];
+      nodes: { id: string; name: string; updatedAt?: string }[];
     };
   };
 
   // Phase 1: collect all IDs via cursor-based pagination
   const ids: string[] = [];
   let cursor: string | null = null;
-  let total = 0;
   let page: DeletedPage;
 
   do {
@@ -244,8 +245,12 @@ async function performRecycleBinCleanup(client: GraphQLClient): Promise<void> {
       pagination: { first: 50, ...(cursor ? { after: cursor } : {}) }
     }));
 
-    total = page.deletedProjects.totalCount;
-    ids.push(...page.deletedProjects.nodes.map((p) => p.id));
+    // Only old projects: a recent one may be in use by a run in parallel.
+    ids.push(
+      ...page.deletedProjects.nodes
+        .filter((p) => isStale(p.updatedAt))
+        .map((p) => p.id)
+    );
     cursor = page.deletedProjects.pageInfo.hasNextPage
       ? page.deletedProjects.pageInfo.endCursor
       : null;
@@ -280,7 +285,7 @@ async function performRecycleBinCleanup(client: GraphQLClient): Promise<void> {
   }
 
   console.log(
-    `[recycle-bin-cleanup] Permanently deleted ${deleted}/${total} project(s).`
+    `[recycle-bin-cleanup] Permanently deleted ${deleted}/${ids.length} stale project(s).`
   );
 }
 
@@ -311,11 +316,14 @@ export async function cleanupRecycleBin(
  * Cleans up stale e2e- projects (both active and in recycle bin) left over
  * from previous test runs. Called from global setup so dangling data is
  * removed even if the previous run's teardown failed.
+ *
+ * Only projects that were not updated for a few hours are removed. The
+ * workspace is shared with runs that may be in progress right now, and their
+ * projects must stay.
  */
 export async function cleanupStaleE2eProjects(
   request: APIRequestContext
 ): Promise<void> {
-  const E2E_PREFIX = "e2e-";
   try {
     const ossClient = await getOSSClient(request);
     let client: GraphQLClient;
@@ -333,14 +341,16 @@ export async function cleanupStaleE2eProjects(
 
     // Collect active e2e projects
     const { data: activeData } = await client.query<{
-      projects: { nodes: { id: string; name: string }[] };
+      projects: {
+        nodes: { id: string; name: string; updatedAt?: string }[];
+      };
     }>(GET_PROJECTS, {
       workspaceId,
       pagination: { first: 500 },
       keyword: E2E_PREFIX
     });
-    const activeProjects = activeData.projects.nodes.filter((p) =>
-      p.name.startsWith(E2E_PREFIX)
+    const activeProjects = activeData.projects.nodes.filter(
+      (p) => p.name.startsWith(E2E_PREFIX) && isStale(p.updatedAt)
     );
 
     // Collect soft-deleted e2e projects from recycle bin
@@ -349,14 +359,14 @@ export async function cleanupStaleE2eProjects(
         deletedProjects(workspaceId: $workspaceId, pagination: $pagination) {
           totalCount
           pageInfo { hasNextPage endCursor }
-          nodes { id name }
+          nodes { id name updatedAt }
         }
       }
     `;
     type E2EDeletedPage = {
       deletedProjects: {
         totalCount: number;
-        nodes: { id: string; name: string }[];
+        nodes: { id: string; name: string; updatedAt?: string }[];
         pageInfo: { hasNextPage: boolean; endCursor: string | null };
       };
     };
@@ -379,8 +389,8 @@ export async function cleanupStaleE2eProjects(
         })
         .catch(() => ({ data: emptyE2EPage }));
       const data: E2EDeletedPage = result.data;
-      const matched = data.deletedProjects.nodes.filter((p) =>
-        p.name.startsWith(E2E_PREFIX)
+      const matched = data.deletedProjects.nodes.filter(
+        (p) => p.name.startsWith(E2E_PREFIX) && isStale(p.updatedAt)
       );
       deletedE2eProjects.push(...matched);
       hasMore = data.deletedProjects.pageInfo?.hasNextPage ?? false;
