@@ -102,7 +102,7 @@ export const makeServiceAccountIAPRequest = async (url: string, options: Request
 export async function createServiceAccountIAPContext(
   browser: Browser,
   baseUrl: string,
-  options?: { storageState?: string },
+  options?: { storageState?: string; serviceWorkers?: "allow" | "block" },
 ): Promise<BrowserContext> {
   const targetAudience = process.env.IAP_TARGET_AUDIENCE;
   const serviceAccountJson = process.env.GOOGLE_SERVICE_ACCOUNT_JSON;
