@@ -27,7 +27,7 @@ export const IAP_AUTH_METHOD: IAPAuthMethod = resolveMethod();
 export async function createIAPContext(
   browser: Browser,
   baseUrl: string,
-  options?: { storageState?: string },
+  options?: { storageState?: string; serviceWorkers?: "allow" | "block" },
 ): Promise<BrowserContext> {
   // Auto-detect environment based on URL if USE_IAP_AUTH is not explicitly set
   const explicitUseIAP = process.env.USE_IAP_AUTH;

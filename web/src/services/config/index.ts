@@ -90,6 +90,7 @@ export type Config = {
   cmsUrl?: string;
   flowUrl?: string;
   cookiePolicyUrl?: string;
+  feedbackUrl?: string;
 } & AuthInfo;
 
 declare global {

@@ -2,6 +2,7 @@ import path from "path";
 
 import { faker } from "@faker-js/faker";
 import { test, expect, BrowserContext, Page } from "@playwright/test";
+import { e2eProjectName } from "@utils/run-id";
 
 import { STORAGE_STATE } from "../../global-setup";
 import { DashBoardPage } from "../../pages/dashBoardPage";
@@ -18,7 +19,7 @@ if (!REEARTH_E2E_EMAIL || !REEARTH_E2E_PASSWORD || !REEARTH_WEB_E2E_BASEURL) {
   throw new Error("Missing required variables.");
 }
 
-const projectName = "e2e-" + faker.string.alpha(15);
+const projectName = e2eProjectName(faker.string.alpha(15));
 const projectAlias = faker.string.alpha(20);
 const projectDescription = "Photo Overlay E2E Test";
 const layerName = faker.string.alpha(5);

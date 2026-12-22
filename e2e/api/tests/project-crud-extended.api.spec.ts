@@ -1,5 +1,6 @@
 import { faker } from "@faker-js/faker";
 
+import { e2eProjectName } from "../../utils/run-id";
 import { test, expect } from "../fixtures/api-test-fixtures";
 import { GQLResult } from "../graphql/client";
 import {
@@ -275,7 +276,7 @@ test.describe("Project export and metadata via API", () => {
       input: {
         workspaceId,
         visualizer: "CESIUM",
-        name: `e2e-Export Test ${faker.string.alphanumeric(6)}`,
+        name: e2eProjectName(`Export Test ${faker.string.alphanumeric(6)}`),
         coreSupport: true
       }
     });
