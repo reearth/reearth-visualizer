@@ -101,11 +101,7 @@ export const SidebarMenuItem: FC<
             aria-haspopup="menu"
             aria-disabled={disabled || undefined}
             onKeyDown={(e) => {
-              if (disabled) return;
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                e.currentTarget.click();
-              }
+              if (e.key === "Enter" || e.key === " ") e.preventDefault();
             }}
           >
             {Content}
@@ -290,7 +286,7 @@ export const SidebarTopSection = styled("div")(({ theme }) => ({
   flexDirection: css.flexDirection.row,
   alignItems: css.alignItems.center,
   gap: theme.spacing.normal,
-  padding: theme.spacing.normal,
+  padding: theme.spacing.normal
 }));
 
 const Version = styled("div")(({ theme }) => ({
