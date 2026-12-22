@@ -92,7 +92,7 @@ export const makeADCIAPRequest = async (url: string, options: RequestInit = {}):
 export async function createADCIAPContext(
   browser: Browser,
   baseUrl: string,
-  options?: { storageState?: string },
+  options?: { storageState?: string; serviceWorkers?: "allow" | "block" },
 ): Promise<BrowserContext> {
   const targetAudience = process.env.IAP_TARGET_AUDIENCE;
 

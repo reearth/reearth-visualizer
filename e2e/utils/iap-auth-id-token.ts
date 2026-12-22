@@ -6,7 +6,7 @@ import { DEFAULT_USER_AGENT, RECORD_VIDEO_OPTIONS } from './iap-auth-common';
 
 export async function createIdTokenIAPContext(
   browser: Browser,
-  options?: { storageState?: string },
+  options?: { storageState?: string; serviceWorkers?: "allow" | "block" },
 ): Promise<BrowserContext> {
   // Resolve storage state path if provided
   const storageStatePath = options?.storageState
@@ -25,6 +25,7 @@ export async function createIdTokenIAPContext(
     bypassCSP: true,
     permissions: ['geolocation'],
     storageState: storageStatePath,
+    serviceWorkers: options?.serviceWorkers,
   });
 
   return context;

@@ -100,6 +100,7 @@ test.describe("Layers Plugin API — semantic (webkit)", () => {
   // Layers the current test added, and event types it subscribed to.
   let addedIds: string[] = [];
   let subscribed: string[] = [];
+  let controlSubscribed: string[] = [];
 
   const story = (description: string) =>
     test.info().annotations.push({ type: "story", description });
@@ -149,6 +150,16 @@ test.describe("Layers Plugin API — semantic (webkit)", () => {
     await callLayers(once ? "subscribe-once" : "subscribe", type);
     subscribed.push(type);
   };
+
+  // A second listener that only counts events. Wait for it instead of sleeping:
+  // when it has seen an event, every listener has been called for that event.
+  const subscribeControl = async (type: string) => {
+    await callLayers("subscribe-control", type);
+    controlSubscribed.push(type);
+  };
+
+  const controlEventCount = async () =>
+    ((await callLayers("control-events")) as PluginEvent[]).length;
 
   const events = async (type?: string) => {
     const all = (await callLayers("events")) as PluginEvent[];
@@ -231,10 +242,14 @@ test.describe("Layers Plugin API — semantic (webkit)", () => {
 
   test.afterEach(async () => {
     for (const type of subscribed) await callLayers("unsubscribe", type);
+    for (const type of controlSubscribed) {
+      await callLayers("unsubscribe-control", type);
+    }
     await callLayers("clear-events");
     await callLayers("select", undefined);
     if (addedIds.length > 0) await callLayers("delete", ...addedIds);
     subscribed = [];
+    controlSubscribed = [];
     addedIds = [];
     // Deleting is applied on the next render: wait for it before the next test.
     await expect.poll(hostLayerIds).toEqual([]);
@@ -392,12 +407,13 @@ test.describe("Layers Plugin API — semantic (webkit)", () => {
       .poll(async () => (await findById(id))?.featureIds?.length)
       .toBe(1);
     await subscribe("select", true);
+    await subscribeControl("select");
 
     await callLayers("select", id);
 
-    await expect.poll(() => callLayers("selectedFeature")).not.toBeNull();
-    // Selecting a layer sends two select events; once keeps only the first.
-    await page.waitForTimeout(1_000);
+    // Selecting a layer sends two select events. Wait until the control listener
+    // has seen both; once keeps only the first one.
+    await expect.poll(controlEventCount).toBe(2);
     expect(await events("select")).toEqual([
       { type: "select", args: [id, null] }
     ]);
@@ -411,6 +427,7 @@ test.describe("Layers Plugin API — semantic (webkit)", () => {
       .poll(async () => (await findById(id))?.featureIds?.length)
       .toBe(1);
     await subscribe("select");
+    await subscribeControl("select");
     await callLayers("select", id);
     await expect.poll(() => events("select")).toHaveLength(2);
 
@@ -419,8 +436,10 @@ test.describe("Layers Plugin API — semantic (webkit)", () => {
     await callLayers("select", undefined);
     await callLayers("select", id);
 
+    // The control listener is still on and sees the select events that were
+    // sent after off. Wait for them, then check the stopped listener got none.
     await expect.poll(() => callLayers("selectedFeature")).not.toBeNull();
-    await page.waitForTimeout(1_000);
+    await expect.poll(controlEventCount).toBeGreaterThanOrEqual(2);
     expect(await events("select")).toEqual([]);
   });
 

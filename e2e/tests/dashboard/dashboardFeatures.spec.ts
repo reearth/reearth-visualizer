@@ -1,5 +1,6 @@
 import { faker } from "@faker-js/faker";
 import { test, expect, BrowserContext, Page } from "@playwright/test";
+import { e2eProjectName } from "@utils/run-id";
 
 import { STORAGE_STATE } from "../../global-setup";
 import { DashBoardPage } from "../../pages/dashBoardPage";
@@ -12,9 +13,9 @@ if (!REEARTH_WEB_E2E_BASEURL) {
   throw new Error("Missing REEARTH_WEB_E2E_BASEURL");
 }
 
-const projectName = "e2e-" + faker.lorem.words(2);
+const projectName = e2eProjectName(faker.lorem.words(2));
 const projectAlias = faker.string.alphanumeric(15);
-const renamedProjectName = "e2e-" + faker.lorem.words(2);
+const renamedProjectName = e2eProjectName(faker.lorem.words(2));
 
 test.describe.configure({ mode: "serial" });
 

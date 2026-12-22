@@ -274,7 +274,11 @@ reearth.extension.on("message", function(msg) {
   if (msg.action === "layers-op") {
     var layersTest = (globalThis.__layersTest = globalThis.__layersTest || {
       events: [],
-      handlers: {}
+      handlers: {},
+      // A second listener the spec never unsubscribes from "off" tests: it counts every
+      // event of its type, so the spec can wait for an event that is sent instead of sleeping.
+      controlEvents: [],
+      controlHandlers: {}
     });
     var layersReply = function(payload) {
       payload.action = "layers-op-result";
@@ -325,12 +329,35 @@ reearth.extension.on("message", function(msg) {
         );
         layersReply({ value: true });
       } else if (msg.op === "unsubscribe") {
-        reearth.layers.off(layersArgs[0], layersTest.handlers[layersArgs[0]]);
+        var layersOff = layersTest.handlers[layersArgs[0]];
+        // Do not call off() with an undefined handler for a type that was never subscribed.
+        if (layersOff) {
+          reearth.layers.off(layersArgs[0], layersOff);
+          layersTest.handlers[layersArgs[0]] = undefined;
+        }
+        layersReply({ value: !!layersOff });
+      } else if (msg.op === "subscribe-control") {
+        var controlType = layersArgs[0];
+        var controlHandler = function() {
+          layersTest.controlEvents.push({ type: controlType });
+        };
+        layersTest.controlHandlers[controlType] = controlHandler;
+        reearth.layers.on(controlType, controlHandler);
         layersReply({ value: true });
+      } else if (msg.op === "unsubscribe-control") {
+        var controlOff = layersTest.controlHandlers[layersArgs[0]];
+        if (controlOff) {
+          reearth.layers.off(layersArgs[0], controlOff);
+          layersTest.controlHandlers[layersArgs[0]] = undefined;
+        }
+        layersReply({ value: !!controlOff });
       } else if (msg.op === "events") {
         layersReply({ value: layersTest.events });
+      } else if (msg.op === "control-events") {
+        layersReply({ value: layersTest.controlEvents });
       } else if (msg.op === "clear-events") {
         layersTest.events = [];
+        layersTest.controlEvents = [];
         layersReply({ value: true });
       } else if (msg.op === "find" || msg.op === "findAll") {
         // The spec cannot send a function, so the predicate matches by title.
