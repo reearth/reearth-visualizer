@@ -1,5 +1,6 @@
 import { faker } from "@faker-js/faker";
 
+import { e2eProjectName } from "../../utils/run-id";
 import { API_BASE_URL } from "../config/env";
 import { test, expect } from "../fixtures/api-test-fixtures";
 import {
@@ -38,7 +39,7 @@ test.describe("GET /export/:filename — project export download", () => {
       input: {
         workspaceId: me.me.myWorkspaceId,
         visualizer: "CESIUM",
-        name: `e2e-Export Test ${faker.string.alphanumeric(6)}`,
+        name: e2eProjectName(`Export Test ${faker.string.alphanumeric(6)}`),
         coreSupport: true
       }
     });

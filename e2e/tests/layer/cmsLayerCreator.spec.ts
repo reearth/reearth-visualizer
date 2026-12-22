@@ -1,5 +1,6 @@
 import { faker } from "@faker-js/faker";
 import { test, expect, BrowserContext, Page } from "@playwright/test";
+import { e2eProjectName } from "@utils/run-id";
 
 import { STORAGE_STATE } from "../../global-setup";
 import { AssetLayerCreatorPage } from "../../pages/assetLayerCreatorPage";
@@ -16,7 +17,7 @@ if (!REEARTH_E2E_EMAIL || !REEARTH_E2E_PASSWORD || !REEARTH_WEB_E2E_BASEURL) {
   throw new Error("Missing required variables.");
 }
 
-const projectName = "e2e-" + faker.string.alpha(15);
+const projectName = e2eProjectName(faker.string.alpha(15));
 const projectAlias = faker.string.alpha(20);
 
 // The CMS is mocked: its GraphQL operations are answered in the browser and
@@ -156,8 +157,11 @@ test.describe("Add Layer from CMS", () => {
   let graphQLCalls: Record<string, number>;
 
   test.beforeAll(async ({ browser }) => {
+    // Some environments register a service worker (/sw.js). Requests it
+    // handles skip page.route(), so the mocks below would not apply.
     context = await createIAPContext(browser, REEARTH_WEB_E2E_BASEURL || "", {
-      storageState: STORAGE_STATE
+      storageState: STORAGE_STATE,
+      serviceWorkers: "block"
     });
     page = await context.newPage();
     dashBoardPage = new DashBoardPage(page);
