@@ -1,4 +1,10 @@
-import { IconName, Icon, Typography } from "@reearth/app/lib/reearth-ui";
+import {
+  IconName,
+  Icon,
+  PopupMenu,
+  PopupMenuItem,
+  Typography
+} from "@reearth/app/lib/reearth-ui";
 import { useT } from "@reearth/services/i18n/hooks";
 import { styled, useTheme } from "@reearth/services/theme";
 import { css } from "@reearth/services/theme/reearthTheme/common";
@@ -15,6 +21,7 @@ export type SidebarMenuItemProps = {
   tileComponent?: ReactNode;
   subItem?: SidebarMenuItemProps[];
   openSubItem?: boolean;
+  menu?: PopupMenuItem[];
   onClick?: () => void;
 };
 
@@ -31,6 +38,7 @@ export const SidebarMenuItem: FC<
   tileComponent,
   subItem,
   openSubItem = false,
+  menu,
   onClick,
   "data-testid": dataTestId
 }) => {
@@ -39,9 +47,9 @@ export const SidebarMenuItem: FC<
 
   const Content = (
     <MenuWrapper
-      active={subItem ? false : active}
+      active={subItem || menu ? false : active}
       disabled={disabled}
-      onClick={subItem ? () => setIsOpen(!isOpen) : onClick}
+      onClick={subItem ? () => setIsOpen(!isOpen) : menu ? undefined : onClick}
       data-testid={dataTestId || "sidebar-menu"}
     >
       <Info data-testid={dataTestId ? `${dataTestId}-info` : undefined}>
@@ -68,6 +76,13 @@ export const SidebarMenuItem: FC<
           data-testid={dataTestId ? `${dataTestId}-caret` : undefined}
         />
       )}
+      {menu && (
+        <Icon
+          icon="caretRight"
+          color={disabled ? theme.content.weaker : theme.content.weak}
+          data-testid={dataTestId ? `${dataTestId}-caret` : undefined}
+        />
+      )}
       {tileComponent && (
         <Tile data-testid={dataTestId ? `${dataTestId}-tile` : undefined}>
           {tileComponent}
@@ -75,6 +90,30 @@ export const SidebarMenuItem: FC<
       )}
     </MenuWrapper>
   );
+
+  if (menu) {
+    return (
+      <PopupMenu
+        label={
+          <MenuTrigger
+            role="button"
+            tabIndex={disabled ? -1 : 0}
+            aria-haspopup="menu"
+            aria-disabled={disabled || undefined}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") e.preventDefault();
+            }}
+          >
+            {Content}
+          </MenuTrigger>
+        }
+        menu={menu}
+        placement="right-end"
+        extendTriggerWidth
+        dataTestid={dataTestId ? `${dataTestId}-menu` : undefined}
+      />
+    );
+  }
 
   if (subItem) {
     return (
@@ -145,6 +184,14 @@ const StyledLinkButton = styled(
     textDecoration: css.textDecoration.none
   })
 );
+
+const MenuTrigger = styled("div")(({ theme }) => ({
+  width: "100%",
+  borderRadius: theme.radius.small,
+  "&:focus-visible": {
+    outline: `1px solid ${theme.select.main}`
+  }
+}));
 
 const MenuWrapper = styled("div")<{ active?: boolean; disabled?: boolean }>(
   ({ active, theme, disabled }) => ({
@@ -239,7 +286,7 @@ export const SidebarTopSection = styled("div")(({ theme }) => ({
   flexDirection: css.flexDirection.row,
   alignItems: css.alignItems.center,
   gap: theme.spacing.normal,
-  padding: theme.spacing.normal,
+  padding: theme.spacing.normal
 }));
 
 const Version = styled("div")(({ theme }) => ({
