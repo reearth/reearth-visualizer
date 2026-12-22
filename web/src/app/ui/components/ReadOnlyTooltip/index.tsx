@@ -18,7 +18,9 @@ export type ReadOnlyTooltipProps = {
 /**
  * Explains why a control is disabled for the user's role. Wraps the control
  * so the tooltip still opens on hover even though the control itself is
- * disabled and ignores pointer events.
+ * disabled and ignores pointer events. The wrapper is focusable and labelled
+ * with the explanation, so keyboard users can reach it too (the tooltip opens
+ * on focus); the control inside stays disabled.
  */
 const ReadOnlyTooltip: FC<ReadOnlyTooltipProps> = ({
   active,
@@ -35,9 +37,12 @@ const ReadOnlyTooltip: FC<ReadOnlyTooltipProps> = ({
       text={text}
       placement={placement}
       width={width}
+      extendTriggerWidth={extendWidth}
       triggerComponent={
         <TriggerWrapper
           extendWidth={extendWidth}
+          tabIndex={0}
+          aria-label={text}
           data-testid="read-only-tooltip-trigger"
         >
           {children}

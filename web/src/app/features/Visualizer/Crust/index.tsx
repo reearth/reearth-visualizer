@@ -75,6 +75,8 @@ export type Props = {
   };
   isEditable?: boolean;
   inEditor?: boolean;
+  // Blocks infobox and story editing while keeping in-editor viewing behavior.
+  readOnly?: boolean;
   isBuilt?: boolean;
   mapRef?: RefObject<MapRef | null>;
   mapAPIReady?: boolean;
@@ -185,6 +187,7 @@ export default function Crust({
   isBuilt,
   isEditable,
   inEditor,
+  readOnly,
   mapRef,
   mapAPIReady,
   selectedFeatureInfo,
@@ -387,7 +390,7 @@ export default function Crust({
         infobox={featuredInfobox}
         layer={selectedLayer?.layer?.layer}
         installableInfoboxBlocks={installableInfoboxBlocks}
-        isEditable={!!inEditor && !featuredInfobox?.readOnly}
+        isEditable={!!inEditor && !readOnly && !featuredInfobox?.readOnly}
         renderBlock={renderBlock}
         onBlockCreate={onInfoboxBlockCreate}
         onBlockDelete={onInfoboxBlockDelete}
@@ -405,7 +408,7 @@ export default function Crust({
           isMobile={viewport?.isMobile}
           selectedStory={selectedStory}
           installableStoryBlocks={installableStoryBlocks}
-          isEditable={!!inEditor}
+          isEditable={!!inEditor && !readOnly}
           onStoryPageChange={onStoryPageChange}
           onStoryBlockCreate={onStoryBlockCreate}
           onStoryBlockDelete={onStoryBlockDelete}

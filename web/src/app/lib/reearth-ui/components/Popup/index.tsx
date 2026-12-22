@@ -129,6 +129,8 @@ export type PopupProps = {
   trigger?: ReactNode;
   disabled?: boolean;
   triggerOnHover?: boolean;
+  /** Also opens when focus moves into the trigger (keyboard users). */
+  triggerOnFocus?: boolean;
   extendTriggerWidth?: boolean;
   extendContentWidth?: boolean;
   autoClose?: boolean;

@@ -77,11 +77,12 @@ const AliasSetting: FC<AliasSettingProps> = ({
 
   const handleSubmitAlias = useCallback(
     (alias?: string) => {
+      if (readOnly) return;
       onUpdateAlias?.({
         alias
       });
     },
-    [onUpdateAlias]
+    [readOnly, onUpdateAlias]
   );
 
   const handleCleanAlias = useCallback(async () => {
@@ -147,7 +148,8 @@ const AliasSetting: FC<AliasSettingProps> = ({
           disabled={readOnly}
         />
 
-        {open && (
+        {/* Unmount the panel if read-only starts while it is open. */}
+        {!readOnly && open && (
           <EditPanel
             alias={settingItemAlias}
             isStory={isStory}

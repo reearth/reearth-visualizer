@@ -33,6 +33,8 @@ export type PopupMenuItem = {
   hasBorderBottom?: boolean;
   onClick?: (id: string) => void;
   path?: string;
+  /** Opens `path` as an external link in a new tab (rendered as an anchor). */
+  external?: boolean;
   personal?: boolean;
   selected?: boolean;
   subItem?: PopupMenuItem[];
@@ -127,6 +129,7 @@ export const PopupMenu: FC<PopupMenuProps> = ({
       hasBorderBottom,
       onClick,
       path,
+      external,
       selected,
       subItem,
       title,
@@ -229,7 +232,17 @@ export const PopupMenu: FC<PopupMenuProps> = ({
               ariaLabelledby={ariaLabelledby}
             />
           ) : path ? (
-            <StyledLink to={disabled ? "" : path}>{titleContent}</StyledLink>
+            external ? (
+              <StyledAnchor
+                href={disabled ? undefined : path}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {titleContent}
+              </StyledAnchor>
+            ) : (
+              <StyledLink to={disabled ? "" : path}>{titleContent}</StyledLink>
+            )
           ) : (
             titleContent
           )}
@@ -399,6 +412,23 @@ const Item = styled("div", {
   backgroundColor: "transparent",
   "&:hover": {
     backgroundColor: theme.bg[2]
+  },
+  // The global *:focus rule removes outlines; show focus for keyboard users,
+  // on the row itself or on its link (path rows are focused through it).
+  "&:focus-visible, &:has(a:focus-visible)": {
+    backgroundColor: theme.bg[2],
+    outline: `2px solid ${theme.primary.main}`,
+    outlineOffset: "-2px"
+  }
+}));
+
+const StyledAnchor = styled("a")(() => ({
+  textDecoration: css.textDecoration.none,
+  color: "inherit",
+  flex: 1,
+  display: css.display.flex,
+  "&:focus-visible": {
+    outline: "none"
   }
 }));
 

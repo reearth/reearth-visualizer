@@ -133,6 +133,7 @@ const Editor: FC<Props> = ({ sceneId, projectId, workspaceId, tab }) => {
           >
             <EditorVisualizer
               inEditor={tab !== "publish"}
+              readOnly={isReader}
               forceDevice={
                 tab === "widgets"
                   ? widgetsViewDevice
@@ -195,15 +196,16 @@ const Editor: FC<Props> = ({ sceneId, projectId, workspaceId, tab }) => {
             )}
           </Workbench>
         </Content>
-        {/* Layer creators only open from controls that are disabled for Readers. */}
-        {showUrlLayerCreator && (
+        {/* Layer creators open only from controls disabled for Readers; the
+            isReader checks also cover state left over from another scene. */}
+        {!isReader && showUrlLayerCreator && (
           <UrlLayerCreator
             sceneId={sceneId}
             onClose={closeUrlLayerCreator}
             onSubmit={handleLayerAdd}
           />
         )}
-        {showAssetLayerCreator && (
+        {!isReader && showAssetLayerCreator && (
           <AssetLayerCreator
             sceneId={sceneId}
             origin="visualizer"
@@ -211,7 +213,7 @@ const Editor: FC<Props> = ({ sceneId, projectId, workspaceId, tab }) => {
             onSubmit={handleLayerAdd}
           />
         )}
-        {showCmsLayerCreator && (
+        {!isReader && showCmsLayerCreator && (
           <AssetLayerCreator
             sceneId={sceneId}
             origin="cms"
@@ -219,14 +221,14 @@ const Editor: FC<Props> = ({ sceneId, projectId, workspaceId, tab }) => {
             onSubmit={handleLayerAdd}
           />
         )}
-        {showValueLayerCreator && (
+        {!isReader && showValueLayerCreator && (
           <ValueLayerCreator
             sceneId={sceneId}
             onClose={closeValueLayerCreator}
             onSubmit={handleLayerAdd}
           />
         )}
-        {showSketchLayerCreator && (
+        {!isReader && showSketchLayerCreator && (
           <SketchLayerCreator
             onSubmit={handleLayerAdd}
             sceneId={sceneId}
@@ -234,7 +236,7 @@ const Editor: FC<Props> = ({ sceneId, projectId, workspaceId, tab }) => {
             data-testid="editor-sketch-layer-creator"
           />
         )}
-        {showPlateauAssetLayerCreator && (
+        {!isReader && showPlateauAssetLayerCreator && (
           <PlateauAssetLayerCreator
             sceneId={sceneId}
             onClose={closePlateauAssetLayerCreator}

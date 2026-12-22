@@ -367,7 +367,8 @@ const GeneralSettings: FC<Props> = ({
           </DangerItem>
         </SettingsFields>
       </SettingsWrapper>
-      {projectRemoveModalVisible && (
+      {/* Unmount open dialogs if read-only starts, so they cannot commit. */}
+      {!readOnly && projectRemoveModalVisible && (
         <ProjectRemoveModal
           isVisible={projectRemoveModalVisible}
           onClose={() => handleProjectRemoveModal(false)}
@@ -376,7 +377,7 @@ const GeneralSettings: FC<Props> = ({
           data-testid="project-remove-modal"
         />
       )}
-      {projectVisibilityModal && (
+      {!readOnly && projectVisibilityModal && (
         <ProjectVisibilityModal
           workspaceId={workspaceId}
           visibility={project.visibility || "public"}

@@ -60,6 +60,17 @@ const Profile: FC<ProfileProps> = ({
     [meId, t]
   );
 
+  // currentWorkspace can be a copy stored without members (e.g. from
+  // RootPage), so read the role from the fetched workspace with the same id.
+  const currentWorkspaceRoleLabel = useMemo(
+    () =>
+      getRoleLabel(
+        workspaces?.find((w) => w.id === currentWorkspace?.id) ??
+          currentWorkspace
+      ),
+    [workspaces, currentWorkspace, getRoleLabel]
+  );
+
   const { workspaceManagementMenu } = useWorkspaceManagementMenu({
     workspaceId: currentWorkspace?.id,
     workspaceAlias: currentWorkspace?.alias,
@@ -146,7 +157,7 @@ const Profile: FC<ProfileProps> = ({
         dataTestid: "profile-switchWorkspace",
         hasBorderBottom: true,
         title: currentWorkspace?.name,
-        description: getRoleLabel(currentWorkspace),
+        description: currentWorkspaceRoleLabel,
         customIcon: (
           <WorkspaceLabel>
             <AvatarOnMenu data-testid="profile-workspace-avatar">
@@ -167,7 +178,7 @@ const Profile: FC<ProfileProps> = ({
     ],
     [
       currentWorkspace,
-      getRoleLabel,
+      currentWorkspaceRoleLabel,
       submenuItems,
       t,
       workspaceManagementMenu

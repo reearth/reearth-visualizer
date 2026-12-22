@@ -123,7 +123,14 @@ const PluginSettings: React.FC<Props> = ({
     <InnerPage wide transparent>
       {!isArchived ? (
         <Wrapper>
-          <Tabs tabStyle="separated" tabs={tabItems} background="transparent" />
+          {/* Tabs keeps its selection across tab changes; remount it when
+              read-only flips so a removed tab is never left selected. */}
+          <Tabs
+            key={readOnly ? "read-only" : "editable"}
+            tabStyle="separated"
+            tabs={tabItems}
+            background="transparent"
+          />
         </Wrapper>
       ) : (
         <ArchivedSettingNotice />

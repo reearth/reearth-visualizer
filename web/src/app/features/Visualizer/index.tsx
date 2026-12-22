@@ -50,6 +50,7 @@ type VisualizerProps = {
   };
   isBuilt?: boolean;
   inEditor?: boolean;
+  readOnly?: boolean;
   ready?: boolean;
   layers?: Layer[];
   nlsLayers?: NLSLayer[];
@@ -171,6 +172,7 @@ const Visualizer: FC<VisualizerProps> = ({
   engineMeta,
   isBuilt,
   inEditor,
+  readOnly,
   ready,
   layers,
   nlsLayers,
@@ -316,6 +318,7 @@ const Visualizer: FC<VisualizerProps> = ({
             isBuilt={!!isBuilt}
             isEditable={!isBuilt}
             inEditor={inEditor}
+            readOnly={readOnly}
             mapRef={visualizerRef}
             mapAPIReady={mapAPIReady}
             layers={migratedLayers}

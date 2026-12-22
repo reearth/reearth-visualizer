@@ -44,6 +44,8 @@ export const SidebarMenuItem: FC<
 }) => {
   const theme = useTheme();
   const [isOpen, setIsOpen] = useState<boolean>(openSubItem);
+  // Mirrors the popup menu's open state onto the focusable trigger button.
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const Content = (
     <MenuWrapper
@@ -99,6 +101,7 @@ export const SidebarMenuItem: FC<
             role="button"
             tabIndex={disabled ? -1 : 0}
             aria-haspopup="menu"
+            aria-expanded={menuOpen}
             aria-disabled={disabled || undefined}
             onKeyDown={(e) => {
               if (disabled) return;
@@ -114,6 +117,7 @@ export const SidebarMenuItem: FC<
         menu={menu}
         placement="right-end"
         extendTriggerWidth
+        onOpenChange={setMenuOpen}
         dataTestid={dataTestId ? `${dataTestId}-menu` : undefined}
       />
     );
