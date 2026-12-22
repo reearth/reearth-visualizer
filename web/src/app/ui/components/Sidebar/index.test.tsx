@@ -80,4 +80,30 @@ describe("SidebarMenuItem Component", () => {
 
     expect(screen.queryByText("Submenu 1")).not.toBeInTheDocument();
   });
+
+  test("menu trigger opens its menu on click and ignores Enter and Space", () => {
+    renderWithRouter(
+      <SidebarMenuItem
+        text="Docs"
+        data-testid="docs"
+        menu={[{ id: "doc", title: "Documentation" }]}
+      />
+    );
+
+    const trigger = screen.getByRole("button", { name: "Docs" });
+    expect(screen.getByTestId("docs-menu-trigger")).toBeInTheDocument();
+
+    fireEvent.keyDown(trigger, { key: "Enter" });
+    fireEvent.keyDown(trigger, { key: " " });
+    expect(
+      screen.queryByRole("menuitem", { name: "Documentation" })
+    ).not.toBeInTheDocument();
+
+    expect(fireEvent.keyDown(trigger, { key: "Tab" })).toBe(true);
+
+    fireEvent.click(trigger);
+    expect(
+      screen.getByRole("menuitem", { name: "Documentation" })
+    ).toBeInTheDocument();
+  });
 });
