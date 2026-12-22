@@ -5,14 +5,6 @@ import { FC, ReactNode, useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 
 const MULTILEVEL_OFFSET = 12;
-// The trigger element Popup renders for a nested submenu.
-const NESTED_TRIGGER = '[aria-haspopup="true"]';
-
-const isOnNestedTrigger = (row: HTMLElement, target: EventTarget) => {
-  const trigger =
-    target instanceof Element ? target.closest(NESTED_TRIGGER) : null;
-  return !!trigger && trigger !== row && row.contains(trigger);
-};
 const DEFAULT_OFFSET = 4;
 const DEFAULT_MIN_WIDTH = 140;
 const DEFAULT_MAX_WIDTH = 280;
@@ -169,37 +161,11 @@ export const PopupMenu: FC<PopupMenuProps> = ({
         size={size}
         disabled={disabled}
         alignTop={!!description}
-        onClick={(e) => {
+        onClick={() => {
           if (disabled) return;
-          // A click on a submenu row's own trigger only toggles the submenu;
-          // it must not close this menu. Clicks elsewhere in the row, and
-          // clicks on the submenu's items (which come from its portal), still
-          // close it.
-          if (subItem && isOnNestedTrigger(e.currentTarget, e.target)) {
-            e.stopPropagation();
-            return;
-          }
           onClick?.(id);
           handlePopOver(false);
         }}
-        onKeyDown={(e) => {
-          if (disabled || e.defaultPrevented) return;
-          if (e.key !== "Enter" && e.key !== " ") return;
-          // Ignore keys bubbling up from a submenu rendered in a portal.
-          if (!e.currentTarget.contains(e.target as Node)) return;
-          // Let a focused link handle Enter natively, so it navigates.
-          if (e.key === "Enter" && (e.target as HTMLElement).closest("a"))
-            return;
-          e.preventDefault();
-          const control = subItem
-            ? e.currentTarget.querySelector<HTMLElement>(NESTED_TRIGGER)
-            : path
-              ? e.currentTarget.querySelector<HTMLElement>("a")
-              : null;
-          (control ?? e.currentTarget).click();
-        }}
-        // Path rows are reached through their link, which is focusable.
-        tabIndex={disabled || path ? -1 : 0}
         role="menuitem"
         aria-checked={selected ? "true" : undefined}
         data-testid={itemTestid ? `${itemTestid}-item-${index}` : undefined}

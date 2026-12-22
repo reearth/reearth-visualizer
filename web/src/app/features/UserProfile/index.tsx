@@ -30,8 +30,6 @@ type ProfileProps = {
   currentWorkspace?: Workspace;
   workspaces?: Workspace[];
   onWorkspaceChange?: (workspaceId: string) => void;
-  /** Shows the current workspace's avatar to the left of its name. */
-  showAvatar?: boolean;
   "data-testid"?: string;
 };
 
@@ -39,7 +37,6 @@ const Profile: FC<ProfileProps> = ({
   currentUser,
   workspaces,
   currentWorkspace,
-  showAvatar,
   "data-testid": dataTestid,
   onWorkspaceChange
 }) => {
@@ -154,44 +151,6 @@ const Profile: FC<ProfileProps> = ({
     ]
   );
 
-  if (showAvatar) {
-    return (
-      <PopupMenu
-        dataTestid={dataTestid ?? "profile-popupMenu"}
-        label={
-          <NavbarTrigger data-testid="profile-profileWrapper">
-            <NavbarAvatar
-              isPersonal={currentWorkspace?.personal}
-              data-testid="profile-current-workspace-avatar"
-            >
-              {isValidUrl(currentWorkspace?.photoURL) &&
-              currentWorkspace?.photoURL ? (
-                <AvatarImage src={currentWorkspace.photoURL} alt="Avatar" />
-              ) : (
-                <Typography size="body">
-                  {(currentWorkspace?.name ?? currentUser)
-                    ?.charAt(0)
-                    .toUpperCase()}
-                </Typography>
-              )}
-            </NavbarAvatar>
-            <NavbarTitle data-testid="profile-titleWrapper">
-              {currentUser}
-            </NavbarTitle>
-            <Icon
-              color={theme.content.main}
-              icon="caretDown"
-              size="small"
-              data-testid="profile-caretDownIcon"
-            />
-          </NavbarTrigger>
-        }
-        menu={popupMenu}
-        width={160}
-      />
-    );
-  }
-
   return (
     <Wrapper data-testid="profile-wrapper">
       <ProfileWrapper data-testid="profile-profileWrapper">
@@ -262,42 +221,6 @@ const TitleWrapper = styled("div")(({ theme }) => ({
 }));
 
 const PopupWrapper = styled("div")(() => ({}));
-
-const NavbarTrigger = styled("div")(({ theme }) => ({
-  display: css.display.flex,
-  alignItems: css.alignItems.center,
-  gap: theme.spacing.small,
-  padding: `${theme.spacing.micro}px ${theme.spacing.smallest}px`,
-  borderRadius: `${theme.radius.small}px`,
-  "&:hover": {
-    backgroundColor: theme.bg[2]
-  }
-}));
-
-const NavbarAvatar = styled("div")<{ isPersonal?: boolean }>(
-  ({ theme, isPersonal }) => ({
-    width: "28px",
-    height: "28px",
-    borderRadius: isPersonal ? "50%" : `${theme.radius.normal}px`,
-    background: theme.bg[3],
-    color: theme.content.main,
-    display: css.display.flex,
-    alignItems: css.alignItems.center,
-    justifyContent: css.justifyContent.center,
-    flexShrink: 0,
-    overflow: css.overflow.hidden
-  })
-);
-
-const NavbarTitle = styled("div")(({ theme }) => ({
-  color: theme.content.main,
-  fontSize: theme.fonts.sizes.body,
-  fontWeight: theme.fonts.weight.regular,
-  whiteSpace: css.whiteSpace.nowrap,
-  overflow: css.overflow.hidden,
-  textOverflow: css.textOverflow.ellipsis,
-  maxWidth: 200
-}));
 
 const WorkspaceLabel = styled("div")(({ theme }) => ({
   display: css.display.flex,

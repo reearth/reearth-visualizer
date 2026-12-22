@@ -158,7 +158,6 @@ const LeftSection: React.FC<Props> = ({
             <Icon
               icon="caretDown"
               size="small"
-              color={theme.content.main}
               data-testid="profile-caretDownIcon"
             />
           </LogoTrigger>
@@ -197,19 +196,10 @@ const LeftSection: React.FC<Props> = ({
         currentWorkspace={currentWorkspace}
         workspaces={workspaces}
         onWorkspaceChange={onWorkspaceChange}
-        showAvatar
       />
       <Separator>/</Separator>
       {currentProject && (
-        <PopupMenu
-          label={
-            <NavbarTrigger>
-              <ProjectName>{currentProject.name}</ProjectName>
-              <Icon icon="caretDown" size="small" color={theme.content.main} />
-            </NavbarTrigger>
-          }
-          menu={menuItems}
-        />
+        <PopupMenu label={currentProject.name} menu={menuItems} />
       )}
     </Wrapper>
   );
@@ -236,26 +226,6 @@ const LogoTrigger = styled("div")(({ theme }) => ({
   }
 }));
 
-const NavbarTrigger = styled("div")(({ theme }) => ({
-  display: css.display.flex,
-  alignItems: css.alignItems.center,
-  gap: theme.spacing.small,
-  padding: `${theme.spacing.smallest}px ${theme.spacing.small}px`,
-  borderRadius: `${theme.radius.small}px`,
-  "&:hover": {
-    backgroundColor: theme.bg[2]
-  }
-}));
-
-const ProjectName = styled("div")(({ theme }) => ({
-  color: theme.content.main,
-  fontSize: theme.fonts.sizes.body,
-  whiteSpace: css.whiteSpace.nowrap,
-  overflow: css.overflow.hidden,
-  textOverflow: css.textOverflow.ellipsis,
-  maxWidth: 240
-}));
-
 const StyledLink = styled(Link)<{ disabled?: boolean }>(
   ({ theme, disabled }) => ({
     display: css.display.flex,
@@ -269,6 +239,7 @@ const StyledLink = styled(Link)<{ disabled?: boolean }>(
 );
 
 const Separator = styled("div")(({ theme }) => ({
+  color: theme.content.weak,
   margin: `0 ${theme.spacing.smallest}px`,
   userSelect: css.userSelect.none
 }));
