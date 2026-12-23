@@ -1,7 +1,7 @@
 package config
 
 import (
-	"crypto/rsa"
+	"crypto"
 	"fmt"
 	"net/netip"
 	"net/url"
@@ -9,7 +9,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/reearth/reearth-accounts/server/pkg/servicetoken"
+	"github.com/reearth/reearthx/servicetoken"
 )
 
 type ServiceCallerConfig struct {
@@ -18,7 +18,7 @@ type ServiceCallerConfig struct {
 	TokenURL string
 	ClientID string
 	Audience string
-	Key      *rsa.PrivateKey
+	Key      crypto.Signer
 }
 
 // ServiceCaller returns nil when none of the service caller settings are set.
