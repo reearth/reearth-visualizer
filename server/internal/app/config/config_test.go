@@ -96,29 +96,33 @@ func Test_AddHTTPScheme(t *testing.T) {
 func TestConfig_Print_MasksEverySecretField(t *testing.T) {
 	c := &Config{}
 	var sentinels []string
-	fillSecrets(reflect.ValueOf(c).Elem(), "", &sentinels)
+	fillSecrets(t, reflect.ValueOf(c).Elem(), "", &sentinels)
 	require.NotEmpty(t, sentinels)
 
 	assert.NotContains(t, c.Print(), "SENTINEL")
+
+	want := &Config{}
+	fillSecrets(t, reflect.ValueOf(want).Elem(), "", &[]string{})
+	assert.Equal(t, want, c, "Print changed the live config")
 }
 
 var secretFieldName = regexp.MustCompile(`(?i)(secret|token|password|key|credential|dsn|^api$|^db$|^uri$)`)
 
-func fillSecrets(v reflect.Value, path string, sentinels *[]string) {
+func fillSecrets(t *testing.T, v reflect.Value, path string, sentinels *[]string) {
 	switch v.Kind() {
 	case reflect.Pointer:
 		if v.IsNil() && v.Type().Elem().Kind() == reflect.Struct {
 			v.Set(reflect.New(v.Type().Elem()))
 		}
 		if !v.IsNil() {
-			fillSecrets(v.Elem(), path, sentinels)
+			fillSecrets(t, v.Elem(), path, sentinels)
 		}
 	case reflect.Slice:
 		if v.Len() == 0 && v.CanSet() {
 			v.Set(reflect.MakeSlice(v.Type(), 1, 1))
 		}
 		for i := 0; i < v.Len(); i++ {
-			fillSecrets(v.Index(i), path, sentinels)
+			fillSecrets(t, v.Index(i), path, sentinels)
 		}
 	case reflect.Struct:
 		for i := 0; i < v.NumField(); i++ {
@@ -145,14 +149,17 @@ func fillSecrets(v reflect.Value, path string, sentinels *[]string) {
 					m := reflect.MakeMap(fv.Type())
 					m.SetMapIndex(reflect.ValueOf("k").Convert(fv.Type().Key()), reflect.ValueOf(sentinel).Convert(fv.Type().Elem()))
 					fv.Set(m)
+				case fv.Kind() == reflect.Map, fv.Kind() == reflect.Interface,
+					fv.Kind() == reflect.Slice && fv.Type().Elem().Kind() != reflect.Struct:
+					t.Errorf("%s has type %s, which this test cannot fill: add a case for it", name, fv.Type())
 				default:
-					fillSecrets(fv, name, sentinels)
+					fillSecrets(t, fv, name, sentinels)
 					continue
 				}
 				*sentinels = append(*sentinels, sentinel)
 				continue
 			}
-			fillSecrets(fv, name, sentinels)
+			fillSecrets(t, fv, name, sentinels)
 		}
 	}
 }
