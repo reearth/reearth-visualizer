@@ -93,6 +93,35 @@ func Test_AddHTTPScheme(t *testing.T) {
 	assert.Equal(t, "https://a", addHTTPScheme("https://a"))
 }
 
+func TestReadConfig_AccountsAPIServiceCaller(t *testing.T) {
+	t.Setenv("SKIP_DOTENV", "true")
+	t.Setenv("REEARTH_ACCOUNTSAPI_AUDIENCE", "https://accounts")
+	t.Setenv("REEARTH_ACCOUNTSAPI_CLIENTID", "visualizer")
+	t.Setenv("REEARTH_ACCOUNTSAPI_TOKENURL", "https://idp/oauth/token")
+	t.Setenv("REEARTH_ACCOUNTSAPI_CLIENTKEY", "key")
+
+	cfg, err := ReadConfig(false)
+	assert.NoError(t, err)
+	assert.Equal(t, AccountsAPIConfig{
+		Host:      "http://localhost:8090",
+		Timeout:   30,
+		Audience:  "https://accounts",
+		ClientID:  "visualizer",
+		TokenURL:  "https://idp/oauth/token",
+		ClientKey: "key",
+	}, cfg.AccountsAPI)
+}
+
+func TestConfig_Print_MasksAccountsClientKey(t *testing.T) {
+	c := &Config{}
+	c.AccountsAPI.ClientKey = "-----BEGIN PRIVATE KEY-----\nSENTINEL_KEY_LINE\n-----END PRIVATE KEY-----\n"
+
+	s := c.Print()
+
+	assert.NotContains(t, s, "SENTINEL_KEY_LINE")
+	assert.NotContains(t, s, "BEGIN PRIVATE KEY")
+}
+
 func TestConfig_Print_MasksEverySecretField(t *testing.T) {
 	c := &Config{}
 	var sentinels []string

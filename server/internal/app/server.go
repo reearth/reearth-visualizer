@@ -10,6 +10,7 @@ import (
 	accountsGateway "github.com/reearth/reearth-accounts/server/pkg/gateway"
 	"github.com/reearth/reearth-accounts/server/pkg/gqlclient"
 	accountsInfra "github.com/reearth/reearth-accounts/server/pkg/infrastructure"
+	adpaccounts "github.com/reearth/reearth/server/internal/adapter/accounts"
 	"github.com/reearth/reearth/server/internal/app/config"
 	"github.com/reearth/reearth/server/internal/app/otel"
 	"github.com/reearth/reearth/server/internal/usecase/gateway"
@@ -31,8 +32,26 @@ func runServer(ctx context.Context, conf *config.Config, otelServiceName otel.Ot
 		AccountRepos:      acRepos,
 		AccountGateways:   acGateways,
 		AccountsAPIClient: accountsAPIClient,
+		ImportIdentity:    newImportIdentity(conf.AccountsAPI),
 		ServiceName:       otelServiceName,
 	}).Run(ctx)
+}
+
+func newImportIdentity(conf config.AccountsAPIConfig) ImportIdentity {
+	settings, err := conf.ServiceCaller()
+	if err != nil {
+		log.Fatalf("%v", err)
+	}
+	if settings == nil {
+		log.Infof("accounts service caller: off; project import reads users from the accounts database")
+		return nil
+	}
+	sc, err := adpaccounts.NewServiceCaller(adpaccounts.Settings(*settings))
+	if err != nil {
+		log.Fatalf("%v", err)
+	}
+	log.Infof("accounts service caller: on; project import reads users from the accounts API")
+	return sc
 }
 
 type WebServer struct {
@@ -50,6 +69,7 @@ type ServerConfig struct {
 	AccountRepos      *accountsInfra.Container
 	AccountGateways   *accountsGateway.Container
 	AccountsAPIClient *gqlclient.Client
+	ImportIdentity    ImportIdentity
 	ServiceName       otel.OtelServiceName
 }
 

@@ -3,11 +3,24 @@ package app
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
+	"github.com/labstack/echo/v4"
+	accountsGateway "github.com/reearth/reearth-accounts/server/pkg/gateway"
 	accountsID "github.com/reearth/reearth-accounts/server/pkg/id"
+	"github.com/reearth/reearth-accounts/server/pkg/role"
+	accountsUser "github.com/reearth/reearth-accounts/server/pkg/user"
+	accountsWorkspace "github.com/reearth/reearth-accounts/server/pkg/workspace"
+	"github.com/reearth/reearth/server/internal/adapter"
+	adpaccounts "github.com/reearth/reearth/server/internal/adapter/accounts"
+	"github.com/reearth/reearth/server/internal/app/config"
+	"github.com/reearth/reearth/server/internal/infrastructure/memory"
 	"github.com/reearth/reearth/server/internal/usecase"
+	"github.com/reearth/reearth/server/internal/usecase/gateway"
 	"github.com/reearth/reearth/server/internal/usecase/interfaces"
 	"github.com/reearth/reearth/server/pkg/id"
 	"github.com/reearth/reearth/server/pkg/project"
@@ -162,4 +175,112 @@ func TestImportProject_RecoversFromPanic(t *testing.T) {
 	}
 	assert.Equal(t, project.ProjectImportStatusFailed, gotStatus)
 	assert.True(t, strings.Contains(gotMessage, "panic during import"), "message = %q, want it to mention the panic", gotMessage)
+}
+
+type fakeImportIdentity struct {
+	identity *adpaccounts.Identity
+	err      error
+	calls    []accountsID.UserID
+}
+
+func (f *fakeImportIdentity) Resolve(_ context.Context, uid accountsID.UserID) (*adpaccounts.Identity, error) {
+	f.calls = append(f.calls, uid)
+	return f.identity, f.err
+}
+
+type importResult struct {
+	called bool
+	op     *usecase.Operator
+	user   *accountsUser.User
+	err    error
+}
+
+func serveImportPush(t *testing.T, cfg *ServerConfig, uid accountsID.UserID) importResult {
+	t.Helper()
+	name := GenFileName(accountsID.NewWorkspaceID(), id.NewProjectID(), uid)
+	body := `{"cloud_event_data":{"name":"import/` + name + `","bucket":"b","contentType":"application/zip"}}`
+	req := httptest.NewRequest(http.MethodPost, "/api/import-project", strings.NewReader(body))
+	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
+	req = req.WithContext(adapter.AttachUsecases(req.Context(), &interfaces.Container{}))
+	c := echo.New().NewContext(req, httptest.NewRecorder())
+
+	var res importResult
+	res.err = SecurityHandler(cfg, false)(func(_ echo.Context, ctx context.Context, _ *interfaces.Container, op *usecase.Operator) (interface{}, error) {
+		res.called = true
+		res.op = op
+		res.user = adapter.User(ctx)
+		return nil, nil
+	})(c)
+	return res
+}
+
+func newImportServerConfig() *ServerConfig {
+	r := memory.New()
+	return &ServerConfig{
+		Config:          &config.Config{DisablePubSubPushAuth: true},
+		Repos:           r,
+		Gateways:        &gateway.Container{},
+		AccountRepos:    r.AccountRepos(),
+		AccountGateways: &accountsGateway.Container{},
+	}
+}
+
+func TestSecurityHandler_ImportOperator(t *testing.T) {
+	uid := accountsID.NewUserID()
+	wid := accountsID.NewWorkspaceID()
+	u := accountsUser.New().ID(uid).Name("u").Email("u@example.com").Workspace(wid).MustBuild()
+	ws := accountsWorkspace.New().ID(wid).Name("ws").
+		Members(map[accountsID.UserID]accountsWorkspace.Member{uid: {Role: role.RoleOwner}}).
+		MustBuild()
+
+	t.Run("reads the user and workspaces from ImportIdentity when set", func(t *testing.T) {
+		cfg := newImportServerConfig()
+		fake := &fakeImportIdentity{identity: &adpaccounts.Identity{User: u, Workspaces: accountsWorkspace.List{ws}}}
+		cfg.ImportIdentity = fake
+
+		res := serveImportPush(t, cfg, uid)
+
+		require.NoError(t, res.err)
+		require.True(t, res.called)
+		assert.Equal(t, []accountsID.UserID{uid}, fake.calls)
+		assert.Equal(t, uid, res.user.ID())
+		require.NotNil(t, res.op)
+		assert.Equal(t, uid, *res.op.AcOperator.User)
+		assert.Equal(t, accountsID.WorkspaceIDList{wid}, res.op.AcOperator.OwningWorkspaces)
+	})
+
+	t.Run("a Resolve error stops the import with a retryable 503 that hides the cause", func(t *testing.T) {
+		cfg := newImportServerConfig()
+		upstream := "SENTINEL upstream detail"
+		cfg.ImportIdentity = &fakeImportIdentity{err: errors.New(upstream)}
+
+		res := serveImportPush(t, cfg, uid)
+
+		assert.False(t, res.called)
+		var he *echo.HTTPError
+		require.ErrorAs(t, res.err, &he)
+		assert.Equal(t, http.StatusServiceUnavailable, he.Code)
+		code, msg := errorMessage(res.err, func(string, ...interface{}) {})
+		assert.Equal(t, http.StatusServiceUnavailable, code)
+		assert.NotContains(t, msg, upstream)
+	})
+
+	t.Run("reads the accounts database when ImportIdentity is nil", func(t *testing.T) {
+		cfg := newImportServerConfig()
+		ctx := context.Background()
+		require.NoError(t, cfg.AccountRepos.User.Save(ctx, u))
+		require.NoError(t, cfg.Repos.Workspace.Save(ctx, ws))
+
+		res := serveImportPush(t, cfg, uid)
+
+		require.NoError(t, res.err)
+		require.True(t, res.called)
+		assert.Equal(t, uid, res.user.ID())
+		require.NotNil(t, res.op)
+		assert.Equal(t, accountsID.WorkspaceIDList{wid}, res.op.AcOperator.OwningWorkspaces)
+	})
+}
+
+func TestNewImportIdentity_OffIsNilInterface(t *testing.T) {
+	assert.True(t, newImportIdentity(config.AccountsAPIConfig{}) == nil)
 }

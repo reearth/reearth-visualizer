@@ -107,6 +107,11 @@ type Config struct {
 type AccountsAPIConfig struct {
 	Host    string `default:"http://localhost:8090"`
 	Timeout int    `default:"30"`
+
+	Audience  string `pp:",omitempty"`
+	ClientID  string `pp:",omitempty"`
+	TokenURL  string `pp:",omitempty"`
+	ClientKey string `pp:",omitempty"`
 }
 
 type HealthCheckConfig struct {
@@ -251,6 +256,7 @@ func (c *Config) secrets() []*string {
 		&c.Visualizer.Policy.Checker.Token,
 		&c.Visualizer.DomainChecker.Token,
 		&c.Visualizer.CMS.Token,
+		&c.AccountsAPI.ClientKey,
 	}
 	if c.Marketplace.OAuth != nil {
 		s = append(s, &c.Marketplace.OAuth.ClientSecret)

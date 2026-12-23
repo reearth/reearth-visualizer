@@ -14,6 +14,7 @@ import (
 	"github.com/reearth/reearthx/rerror"
 
 	accountsGqlError "github.com/reearth/reearth-accounts/server/pkg/gqlclient/gqlerror"
+	accountsID "github.com/reearth/reearth-accounts/server/pkg/id"
 	accountsRole "github.com/reearth/reearth-accounts/server/pkg/role"
 	accountsUser "github.com/reearth/reearth-accounts/server/pkg/user"
 	accountsWorkspace "github.com/reearth/reearth-accounts/server/pkg/workspace"
@@ -248,8 +249,10 @@ func generateOperator(ctx context.Context, cfg *ServerConfig, u *accountsUser.Us
 		return nil, err
 	}
 
-	wsList := accountsWorkspace.List(workspaces)
+	return operatorFor(ctx, cfg, uid, workspaces)
+}
 
+func operatorFor(ctx context.Context, cfg *ServerConfig, uid accountsID.UserID, wsList accountsWorkspace.List) (*usecase.Operator, error) {
 	// NOTE(SCA-05, AI compliance scan finding): loads every full scene
 	// document in the user's workspaces on each authenticated request, just
 	// for the ID lists below. Accepted tradeoff: a real fix needs a

@@ -16,7 +16,9 @@ import (
 
 	"github.com/labstack/echo/v4"
 	accountsID "github.com/reearth/reearth-accounts/server/pkg/id"
+	accountsUser "github.com/reearth/reearth-accounts/server/pkg/user"
 	"github.com/reearth/reearth/server/internal/adapter"
+	adpaccounts "github.com/reearth/reearth/server/internal/adapter/accounts"
 	"github.com/reearth/reearth/server/internal/adapter/gql"
 	"github.com/reearth/reearth/server/internal/adapter/gql/gqlmodel"
 	"github.com/reearth/reearth/server/internal/usecase"
@@ -138,6 +140,43 @@ func SplitFilename(objectPath string) (string, *accountsID.WorkspaceID, *id.Proj
 	return base, &wid, &pid, &uid, nil
 }
 
+type ImportIdentity interface {
+	// Resolve fails for an unknown user, as the database path does, and also for a
+	// deactivated user, whom the database path returns.
+	Resolve(ctx context.Context, uid accountsID.UserID) (*adpaccounts.Identity, error)
+}
+
+func importUserAndOperator(ctx context.Context, cfg *ServerConfig, uid accountsID.UserID) (*accountsUser.User, *usecase.Operator, error) {
+	if cfg.ImportIdentity != nil {
+		identity, err := cfg.ImportIdentity.Resolve(ctx, uid)
+		if err != nil {
+			log.Errorfc(ctx, "import project Resolve err: %v", err)
+			return nil, nil, echo.NewHTTPError(http.StatusServiceUnavailable, "accounts unavailable").SetInternal(err)
+		}
+		op, err := operatorFor(ctx, cfg, identity.User.ID(), identity.Workspaces)
+		if err != nil {
+			log.Errorfc(ctx, "import project operatorFor err: %v", err)
+			return nil, nil, err
+		}
+		return identity.User, op, nil
+	}
+
+	u, err := cfg.AccountRepos.User.FindByID(ctx, uid)
+	if err != nil {
+		log.Errorf("import project FindByID err: %v", err)
+		return nil, nil, err
+	}
+	if u == nil {
+		return nil, nil, nil
+	}
+	op, err := generateOperator(ctx, cfg, u)
+	if err != nil {
+		log.Errorf("import project generateOperator err: %v", err)
+		return nil, nil, err
+	}
+	return u, op, nil
+}
+
 type WrappedHandler func(echo.Context, context.Context, *interfaces.Container, *usecase.Operator) (interface{}, error)
 
 func SecurityHandler(cfg *ServerConfig, enableDataLoaders bool) func(WrappedHandler) echo.HandlerFunc {
@@ -173,18 +212,11 @@ func SecurityHandler(cfg *ServerConfig, enableDataLoaders bool) func(WrappedHand
 					log.Errorf("import project SplitFilename err: %v", err)
 					return err
 				}
-				u, err := cfg.AccountRepos.User.FindByID(ctx, *userID)
+				u, op, err := importUserAndOperator(ctx, cfg, *userID)
 				if err != nil {
-					log.Errorf("import project FindByID err: %v", err)
 					return err
 				}
 				if u != nil {
-					op, err := generateOperator(ctx, cfg, u)
-					if err != nil {
-						log.Errorf("import project generateOperator err: %v", err)
-						return err
-					}
-
 					ctx = adapter.AttachUser(ctx, u)
 					ctx = adapter.AttachOperator(ctx, op)
 
