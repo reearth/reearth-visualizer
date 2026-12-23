@@ -207,7 +207,7 @@ export default (workspaceId?: string) => {
 
   // project update
   const handleProjectUpdate = useCallback(
-    async (project: Project, projectId: string) => {
+    async (project: Partial<Project>, projectId: string) => {
       await updateProject({ projectId, ...project });
     },
     [updateProject]

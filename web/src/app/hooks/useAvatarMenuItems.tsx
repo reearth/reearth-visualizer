@@ -1,4 +1,6 @@
 import { PopupMenuItem, Typography } from "@reearth/app/lib/reearth-ui";
+import { openUrlInNewTab } from "@reearth/app/utils/url";
+import { config } from "@reearth/services/config";
 import {
   appFeature,
   generateExternalUrl
@@ -62,6 +64,18 @@ export const useAvatarMenuItems = ({
                 "_blank"
               )
             : navigate("/settings/account")
+      });
+    }
+
+    const feedbackUrl = config()?.feedbackUrl;
+    if (feedbackUrl) {
+      menu.push({
+        id: "shareFeedback",
+        title: t("Share Feedback"),
+        icon: "arrowExternalLink",
+        iconPosition: "right",
+        dataTestid: "avatar-share-feedback",
+        onClick: () => openUrlInNewTab(feedbackUrl)
       });
     }
 

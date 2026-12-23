@@ -39,7 +39,7 @@ export class DashBoardPage {
     this.recycleBin = this.page.getByTestId("sidebar-tab-bin-link");
     this.pluginPlayground = this.page.getByTestId("sidebar-tab-plugin-link");
     this.documentation = this.page.getByTestId(
-      "sidebar-tab-documentation-link"
+      "sidebar-tab-documentation-menu-trigger"
     );
     this.community = this.page.getByTestId("sidebar-tab-community-link");
 

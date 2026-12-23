@@ -18,6 +18,8 @@ export type IAPTokenProvider = {
 
 export type IAPContextOptions = {
   storageState?: string;
+  // "block" lets page.route() see requests that a service worker would handle.
+  serviceWorkers?: "allow" | "block";
 }
 
 function isAuthenticationError(error: unknown): boolean {
@@ -71,6 +73,7 @@ export async function createIAPBrowserContext(
     bypassCSP: true,
     permissions: ['geolocation'],
     storageState: storageStatePath,
+    serviceWorkers: options?.serviceWorkers,
   });
 
 

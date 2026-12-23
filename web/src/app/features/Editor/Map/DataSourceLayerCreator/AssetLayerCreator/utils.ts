@@ -128,8 +128,9 @@ export const cmsAssetLayer = (asset: {
 };
 
 // Why the selected CMS model or asset can't be added: a model not served as
-// GeoJSON, or a private asset, whose URL needs CMS credentials to load.
-export type AddIssue = "noGeometry" | "unavailable" | "private";
+// GeoJSON, a private asset, whose URL needs CMS credentials to load, or a CZML
+// file Cesium can't load.
+export type AddIssue = "noGeometry" | "unavailable" | "private" | "invalidCzml";
 
 // How long a request to CMS may take before it is given up.
 export const REQUEST_TIMEOUT_MS = 15000;

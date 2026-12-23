@@ -8,6 +8,7 @@ type Props = {
   label: string;
   description: string;
   value: boolean;
+  disabled?: boolean;
   width?: number;
   onChange: (value: boolean) => void;
   "data-testid"?: string;
@@ -17,6 +18,7 @@ const InfoLayerTips: FC<Props> = ({
   label,
   description,
   value,
+  disabled,
   width,
   onChange,
   "data-testid": dataTestid
@@ -35,6 +37,7 @@ const InfoLayerTips: FC<Props> = ({
     </Label>
     <Switcher
       value={value}
+      disabled={disabled}
       onChange={onChange}
       ariaLabel={label}
       data-testid={dataTestid}
