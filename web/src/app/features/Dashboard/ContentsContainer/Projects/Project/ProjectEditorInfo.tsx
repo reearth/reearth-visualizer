@@ -1,3 +1,7 @@
+import {
+  getRoleDisplayName,
+  useWorkspaceRole
+} from "@reearth/app/hooks/useWorkspaceRole";
 import { Icon, Popup, Typography } from "@reearth/app/lib/reearth-ui";
 import { useT } from "@reearth/services/i18n/hooks";
 import { styled, useTheme } from "@reearth/services/theme";
@@ -17,6 +21,9 @@ const ProjectEditorInfo: FC<Props> = ({ project }) => {
   const theme = useTheme();
   const { creator, lastEditor, updatedRelative, updatedAtFull, createdAtFull } =
     useProjectEditors(project);
+  // Projects have no per-project roles yet, so this is the workspace role.
+  const { role } = useWorkspaceRole(project.workspaceId);
+  const roleName = getRoleDisplayName(t, role);
 
   // The card opens/selects on click, so interacting with the info icon must
   // not leak through to it.
@@ -72,6 +79,15 @@ const ProjectEditorInfo: FC<Props> = ({ project }) => {
           onClick={stopPropagation}
           data-testid={`project-editor-info-tooltip-${project.name}`}
         >
+          {roleName && (
+            <>
+              <Row data-testid={`project-editor-info-role-${project.name}`}>
+                <Typography size="body">{t("Your role")}</Typography>
+                <Typography size="body">{roleName}</Typography>
+              </Row>
+              <Divider />
+            </>
+          )}
           <Row>
             <Typography size="body">{t("Last updated by")}</Typography>
             {lastEditor ? <EditorBadge editor={lastEditor} strong /> : "-"}

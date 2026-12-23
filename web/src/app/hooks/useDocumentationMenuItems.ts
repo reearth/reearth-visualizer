@@ -9,9 +9,6 @@ const DOCUMENTATION_URL = {
   en: "https://docs.reearth.io/en/visualizer/"
 };
 
-const openInNewTab = (url: string) =>
-  window.open(url, "_blank", "noopener,noreferrer");
-
 // Items of the "Documentation & Legal" submenu, shared by the dashboard
 // sidebar and the editor's logo menu. Cookie Policy is shown only when
 // REEARTH_COOKIE_POLICY_URL (cookiePolicyUrl) is set for the deployment.
@@ -28,10 +25,10 @@ export const useDocumentationMenuItems = (): PopupMenuItem[] => {
         title: t("Documentation"),
         icon: "arrowExternalLink",
         iconPosition: "right",
-        onClick: () =>
-          openInNewTab(
-            lang === "ja" ? DOCUMENTATION_URL.ja : DOCUMENTATION_URL.en
-          )
+        // Rendered as an anchor so the link can be copied or opened from
+        // the browser's context menu.
+        path: lang === "ja" ? DOCUMENTATION_URL.ja : DOCUMENTATION_URL.en,
+        external: true
       }
     ];
 
@@ -42,7 +39,8 @@ export const useDocumentationMenuItems = (): PopupMenuItem[] => {
         title: t("Cookie Policy"),
         icon: "arrowExternalLink",
         iconPosition: "right",
-        onClick: () => openInNewTab(cookiePolicyUrl)
+        path: cookiePolicyUrl,
+        external: true
       });
     }
 

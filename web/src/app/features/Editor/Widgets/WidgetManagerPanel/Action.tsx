@@ -4,9 +4,12 @@ import {
   PopupMenu,
   PopupMenuItem
 } from "@reearth/app/lib/reearth-ui";
+import { ReadOnlyTooltip } from "@reearth/app/ui/components";
 import type { InstallableWidget } from "@reearth/services/api/widget";
 import { useT } from "@reearth/services/i18n/hooks";
 import { FC, useCallback, useMemo, useState } from "react";
+
+import { useEditorReadOnly } from "../../readOnly";
 
 type ActionAreaProps = {
   installableWidgets?: InstallableWidget[];
@@ -41,6 +44,26 @@ const ActionArea: FC<ActionAreaProps> = ({
   );
 
   const t = useT();
+  const readOnly = useEditorReadOnly();
+
+  if (readOnly) {
+    return (
+      <ReadOnlyTooltip
+        active
+        text={t("Readers can't add widgets. Ask an Owner or Admin.")}
+        extendWidth
+      >
+        <Button
+          icon="folderSimplePlus"
+          title={t("Add Widget")}
+          size="small"
+          extendWidth
+          disabled
+          data-testid="add-widget-button"
+        />
+      </ReadOnlyTooltip>
+    );
+  }
 
   return (
     <PopupMenu

@@ -43,6 +43,8 @@ type Props = {
     visibility?: string;
   };
   disabled?: boolean;
+  /** Readers see every setting but cannot change any of them. */
+  readOnly?: boolean;
   workspaceId: string;
   onUpdateProject: (settings: GeneralSettingsType) => void;
   onProjectRemove: () => void;
@@ -53,6 +55,7 @@ type AliasStatus = "idle" | "loading" | "success" | "error";
 const GeneralSettings: FC<Props> = ({
   project,
   disabled,
+  readOnly,
   workspaceId,
   onUpdateProject,
   onProjectRemove
@@ -232,6 +235,7 @@ const GeneralSettings: FC<Props> = ({
               title={t("Project Name")}
               value={project.name}
               onChangeComplete={handleNameUpdate}
+              disabled={readOnly}
               data-testid="project-name-input"
             />
             <AliasInputWrapper $status={aliasStatus}>
@@ -240,6 +244,7 @@ const GeneralSettings: FC<Props> = ({
                 value={project.projectAlias}
                 onChange={handleAliasChange}
                 onChangeComplete={handleProjectAliasUpdate}
+                disabled={readOnly}
                 data-testid="project-alias-input"
                 actions={aliasStatusIcon ? [aliasStatusIcon] : undefined}
                 description={
@@ -258,6 +263,7 @@ const GeneralSettings: FC<Props> = ({
               value={project.description}
               resizable="height"
               onChangeComplete={handleDescriptionUpdate}
+              disabled={readOnly}
               data-testid="project-description-input"
             />
             <SettingsRow>
@@ -268,6 +274,7 @@ const GeneralSettings: FC<Props> = ({
                   assetsTypes={IMAGE_TYPES}
                   value={project.imageUrl || ""}
                   onChange={handleImageUpdate}
+                  disabled={readOnly}
                   data-testid="project-thumbnail-assetfield"
                 />
               </SettingsRowItem>
@@ -332,6 +339,7 @@ const GeneralSettings: FC<Props> = ({
                     title={t("Change visibility")}
                     appearance="dangerous"
                     onClick={() => setProjectVisibilityModal(true)}
+                    disabled={readOnly}
                     data-testid="move-to-recycle-bin-button"
                   />
                 </ButtonWrapper>
@@ -352,13 +360,15 @@ const GeneralSettings: FC<Props> = ({
                 title={t("Move to Recycle Bin")}
                 appearance="dangerous"
                 onClick={() => handleProjectRemoveModal(true)}
+                disabled={readOnly}
                 data-testid="move-to-recycle-bin-button"
               />
             </ButtonWrapper>
           </DangerItem>
         </SettingsFields>
       </SettingsWrapper>
-      {projectRemoveModalVisible && (
+      {/* Unmount open dialogs if read-only starts, so they cannot commit. */}
+      {!readOnly && projectRemoveModalVisible && (
         <ProjectRemoveModal
           isVisible={projectRemoveModalVisible}
           onClose={() => handleProjectRemoveModal(false)}
@@ -367,7 +377,7 @@ const GeneralSettings: FC<Props> = ({
           data-testid="project-remove-modal"
         />
       )}
-      {projectVisibilityModal && (
+      {!readOnly && projectVisibilityModal && (
         <ProjectVisibilityModal
           workspaceId={workspaceId}
           visibility={project.visibility || "public"}

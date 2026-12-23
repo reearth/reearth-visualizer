@@ -16,6 +16,8 @@ const LICENSE_MENU_MAX_HEIGHT = 320;
 type Props = {
   projectMetadata?: ProjectMetadata | null;
   onUpdateProjectMetadata?: (metadata: { license?: string }) => void;
+  /** Readers can read and preview the license but not edit or save it. */
+  readOnly?: boolean;
 };
 
 const getLicenseContent = (value: string): string | null => {
@@ -24,7 +26,8 @@ const getLicenseContent = (value: string): string | null => {
 
 const LicenseSettings: FC<Props> = ({
   projectMetadata,
-  onUpdateProjectMetadata
+  onUpdateProjectMetadata,
+  readOnly
 }) => {
   const t = useT();
   const tabs = [
@@ -69,39 +72,43 @@ const LicenseSettings: FC<Props> = ({
       tabs={tabs}
       onTabChange={setActiveTab}
       tabAdornment={
-        <Selector
-          value={selectedLicense}
-          options={licenseOptions}
-          onChange={handleSelectTemplate}
-          menuWidth={LICENSE_MENU_WIDTH}
-          menuPlacement="bottom-end"
-          maxHeight={LICENSE_MENU_MAX_HEIGHT}
-          dataTestid="license-template-selector"
-          trigger={
-            <Button
-              appearance="simple"
-              title={t("Choose a template")}
-              data-testid="license-template-trigger"
-            />
-          }
-        />
+        !readOnly && (
+          <Selector
+            value={selectedLicense}
+            options={licenseOptions}
+            onChange={handleSelectTemplate}
+            menuWidth={LICENSE_MENU_WIDTH}
+            menuPlacement="bottom-end"
+            maxHeight={LICENSE_MENU_MAX_HEIGHT}
+            dataTestid="license-template-selector"
+            trigger={
+              <Button
+                appearance="simple"
+                title={t("Choose a template")}
+                data-testid="license-template-trigger"
+              />
+            }
+          />
+        )
       }
       actions={
-        <>
-          <Button
-            title={t("Cancel changes")}
-            onClick={handleCancelChanges}
-            disabled={!hasChanges}
-            data-testid="license-cancel-changes-btn"
-          />
-          <Button
-            appearance="primary"
-            title={t("Save License")}
-            onClick={handleSave}
-            disabled={!hasChanges}
-            data-testid="license-save-btn"
-          />
-        </>
+        !readOnly && (
+          <>
+            <Button
+              title={t("Cancel changes")}
+              onClick={handleCancelChanges}
+              disabled={!hasChanges}
+              data-testid="license-cancel-changes-btn"
+            />
+            <Button
+              appearance="primary"
+              title={t("Save License")}
+              onClick={handleSave}
+              disabled={!hasChanges}
+              data-testid="license-save-btn"
+            />
+          </>
+        )
       }
     >
       {activeTab === "edit" ? (
@@ -111,6 +118,7 @@ const LicenseSettings: FC<Props> = ({
           rows={30}
           onChange={setContent}
           placeholder={t("Write down your license")}
+          disabled={readOnly}
           dataTestid="license-editor"
         />
       ) : (

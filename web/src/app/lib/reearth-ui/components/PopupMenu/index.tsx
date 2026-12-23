@@ -5,6 +5,14 @@ import { FC, ReactNode, useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 
 const MULTILEVEL_OFFSET = 12;
+// The trigger element Popup renders for a nested submenu.
+const NESTED_TRIGGER = '[aria-haspopup="true"]';
+
+const isOnNestedTrigger = (row: HTMLElement, target: EventTarget) => {
+  const trigger =
+    target instanceof Element ? target.closest(NESTED_TRIGGER) : null;
+  return !!trigger && trigger !== row && row.contains(trigger);
+};
 const DEFAULT_OFFSET = 4;
 const DEFAULT_MIN_WIDTH = 140;
 const DEFAULT_MAX_WIDTH = 280;
@@ -25,6 +33,8 @@ export type PopupMenuItem = {
   hasBorderBottom?: boolean;
   onClick?: (id: string) => void;
   path?: string;
+  /** Opens `path` as an external link in a new tab (rendered as an anchor). */
+  external?: boolean;
   personal?: boolean;
   selected?: boolean;
   subItem?: PopupMenuItem[];
@@ -39,6 +49,8 @@ export type PopupMenuItem = {
 
 export type PopupMenuProps = {
   label?: string | ReactNode;
+  /** Secondary line under a string label, used by nested submenu triggers. */
+  labelDescription?: string;
   icon?: IconName;
   iconColor?: string;
   menu: PopupMenuItem[];
@@ -60,6 +72,7 @@ export type PopupMenuProps = {
 
 export const PopupMenu: FC<PopupMenuProps> = ({
   label,
+  labelDescription,
   menu,
   nested,
   width,
@@ -116,6 +129,7 @@ export const PopupMenu: FC<PopupMenuProps> = ({
       hasBorderBottom,
       onClick,
       path,
+      external,
       selected,
       subItem,
       title,
@@ -160,12 +174,39 @@ export const PopupMenu: FC<PopupMenuProps> = ({
         key={id}
         size={size}
         disabled={disabled}
-        alignTop={!!description}
-        onClick={() => {
+        // Avatar-style custom icons stay centred against a two-line row.
+        alignTop={!!description && !customIcon}
+        onClick={(e) => {
           if (disabled) return;
+          // A click on a submenu row's own trigger only toggles the submenu;
+          // it must not close this menu. Clicks elsewhere in the row, and
+          // clicks on the submenu's items (which come from its portal), still
+          // close it.
+          if (subItem && isOnNestedTrigger(e.currentTarget, e.target)) {
+            e.stopPropagation();
+            return;
+          }
           onClick?.(id);
           handlePopOver(false);
         }}
+        onKeyDown={(e) => {
+          if (disabled || e.defaultPrevented) return;
+          if (e.key !== "Enter" && e.key !== " ") return;
+          // Ignore keys bubbling up from a submenu rendered in a portal.
+          if (!e.currentTarget.contains(e.target as Node)) return;
+          // Let a focused link handle Enter natively, so it navigates.
+          if (e.key === "Enter" && (e.target as HTMLElement).closest("a"))
+            return;
+          e.preventDefault();
+          const control = subItem
+            ? e.currentTarget.querySelector<HTMLElement>(NESTED_TRIGGER)
+            : path
+              ? e.currentTarget.querySelector<HTMLElement>("a")
+              : null;
+          (control ?? e.currentTarget).click();
+        }}
+        // Path rows are reached through their link, which is focusable.
+        tabIndex={disabled || path ? -1 : 0}
         role="menuitem"
         aria-checked={selected ? "true" : undefined}
         data-testid={itemTestid ? `${itemTestid}-item-${index}` : undefined}
@@ -180,6 +221,7 @@ export const PopupMenu: FC<PopupMenuProps> = ({
           {subItem ? (
             <PopupMenu
               label={title}
+              labelDescription={description}
               menu={subItem}
               width={width}
               minWidth={minWidth}
@@ -190,7 +232,17 @@ export const PopupMenu: FC<PopupMenuProps> = ({
               ariaLabelledby={ariaLabelledby}
             />
           ) : path ? (
-            <StyledLink to={disabled ? "" : path}>{titleContent}</StyledLink>
+            external ? (
+              <StyledAnchor
+                href={disabled ? undefined : path}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {titleContent}
+              </StyledAnchor>
+            ) : (
+              <StyledLink to={disabled ? "" : path}>{titleContent}</StyledLink>
+            )
           ) : (
             titleContent
           )}
@@ -247,7 +299,14 @@ export const PopupMenu: FC<PopupMenuProps> = ({
       return (
         <LabelWrapper size={size} nested={!!nested}>
           {icon && <Icon icon={icon} size="small" aria-hidden="true" />}
-          <Label nested={!!nested}>{label}</Label>
+          {labelDescription ? (
+            <TextWrapper>
+              <Label nested={!!nested}>{label}</Label>
+              <Description>{labelDescription}</Description>
+            </TextWrapper>
+          ) : (
+            <Label nested={!!nested}>{label}</Label>
+          )}
           <Icon
             color={theme.content.weak}
             icon={nested ? "caretRight" : "caretDown"}
@@ -353,6 +412,23 @@ const Item = styled("div", {
   backgroundColor: "transparent",
   "&:hover": {
     backgroundColor: theme.bg[2]
+  },
+  // The global *:focus rule removes outlines; show focus for keyboard users,
+  // on the row itself or on its link (path rows are focused through it).
+  "&:focus-visible, &:has(a:focus-visible)": {
+    backgroundColor: theme.bg[2],
+    outline: `2px solid ${theme.primary.main}`,
+    outlineOffset: "-2px"
+  }
+}));
+
+const StyledAnchor = styled("a")(() => ({
+  textDecoration: css.textDecoration.none,
+  color: "inherit",
+  flex: 1,
+  display: css.display.flex,
+  "&:focus-visible": {
+    outline: "none"
   }
 }));
 

@@ -20,6 +20,8 @@ export type Props = {
   sceneId?: string;
   isBuilt?: boolean;
   inEditor?: boolean;
+  // Hides infobox and story block editing (Readers), without changing viewing behavior.
+  readOnly?: boolean;
   forceDevice?: DeviceType | undefined;
   interactionMode?: InteractionModeType;
   isVisualizerResizing?: MutableRefObject<boolean>;
@@ -49,6 +51,7 @@ const EditorVisualizer: React.FC<Props> = ({
   sceneId,
   isBuilt,
   inEditor,
+  readOnly,
   forceDevice,
   interactionMode,
   isVisualizerResizing,
@@ -120,6 +123,7 @@ const EditorVisualizer: React.FC<Props> = ({
       engineMeta={engineMeta}
       isBuilt={!!isBuilt}
       inEditor={inEditor}
+      readOnly={readOnly}
       ready={isBuilt || (!!layers && !!widgets)}
       layers={layers}
       nlsLayers={nlsLayers}

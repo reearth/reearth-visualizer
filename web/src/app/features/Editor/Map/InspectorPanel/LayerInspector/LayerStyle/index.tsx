@@ -5,6 +5,7 @@ import { useT } from "@reearth/services/i18n/hooks";
 import { FC, useCallback, useMemo } from "react";
 
 import { LayerConfigUpdateProps } from "../../../../hooks/useLayers";
+import { useEditorReadOnly } from "../../../../readOnly";
 
 type LayerStyleSelectorProps = {
   layerStyles?: LayerStyle[];
@@ -21,6 +22,7 @@ const LayerStyleTab: FC<LayerStyleSelectorProps> = ({
   onLayerConfigUpdate
 }) => {
   const t = useT();
+  const readOnly = useEditorReadOnly();
   const layerStyleOptions = useMemo(
     () => [
       { value: "", label: t("NO STYLE") },
@@ -31,7 +33,7 @@ const LayerStyleTab: FC<LayerStyleSelectorProps> = ({
 
   const handleLayerStyleChange = useCallback(
     (value?: string | string[]) => {
-      if (typeof value !== "string") return;
+      if (readOnly || typeof value !== "string") return;
       onLayerConfigUpdate?.({
         layerId: selectedLayerId,
         config: {
@@ -39,7 +41,7 @@ const LayerStyleTab: FC<LayerStyleSelectorProps> = ({
         }
       });
     },
-    [selectedLayerId, onLayerConfigUpdate]
+    [readOnly, selectedLayerId, onLayerConfigUpdate]
   );
 
   const currentValue = useMemo(
@@ -53,6 +55,7 @@ const LayerStyleTab: FC<LayerStyleSelectorProps> = ({
       options={layerStyleOptions}
       value={currentValue}
       maxHeight={250}
+      disabled={readOnly}
       onChange={handleLayerStyleChange}
     />
   );

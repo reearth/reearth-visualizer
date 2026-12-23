@@ -18,9 +18,14 @@ export type PluginItem = {
 type PluginListProps = {
   plugins?: PluginItem[];
   uninstallPlugin: (pluginId: string) => void;
+  readOnly?: boolean;
 };
 
-const PluginList: FC<PluginListProps> = ({ plugins, uninstallPlugin }) => {
+const PluginList: FC<PluginListProps> = ({
+  plugins,
+  uninstallPlugin,
+  readOnly
+}) => {
   const t = useT();
 
   return plugins && plugins.length > 0 ? (
@@ -34,6 +39,7 @@ const PluginList: FC<PluginListProps> = ({ plugins, uninstallPlugin }) => {
             key={p.pluginId}
             plugin={p}
             uninstallPlugin={uninstallPlugin}
+            readOnly={readOnly}
           />
         ))}
       </ListWrapper>

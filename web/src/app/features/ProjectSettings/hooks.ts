@@ -45,7 +45,13 @@ export default ({ projectId }: ProjectSettingsProps) => {
   const [disabled, setDisabled] = useState(false);
 
   const { scene } = useScene({ sceneId: project?.scene?.id });
-  const workspaceId = useMemo(() => scene?.workspaceId, [scene?.workspaceId]);
+  // Take the workspace from the project, which the page has already loaded,
+  // so the Reader role is known on the first render instead of after the
+  // scene query returns.
+  const workspaceId = useMemo(
+    () => project?.workspaceId ?? scene?.workspaceId,
+    [project?.workspaceId, scene?.workspaceId]
+  );
 
   const handleUpdateProject = useCallback(
     async (settings: GeneralSettingsType & PublicSettingsType) => {

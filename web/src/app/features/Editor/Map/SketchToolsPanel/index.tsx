@@ -10,6 +10,7 @@ import { useSetAtom } from "jotai";
 import { RESET } from "jotai/utils";
 import { FC, useCallback, useEffect, useMemo, useState } from "react";
 
+import { useEditorReadOnly } from "../../readOnly";
 import { useMapPage } from "../context";
 import { SketchFeatureTooltipAtom } from "../state";
 
@@ -35,6 +36,7 @@ const SketchToolsPanel: FC = () => {
   } = useMapPage();
 
   const t = useT();
+  const readOnly = useEditorReadOnly();
   const [showDeleteFeatureConfirmModal, setShowDeleteFeatureConfirmModal] =
     useState(false);
 
@@ -194,7 +196,7 @@ const SketchToolsPanel: FC = () => {
                 data-testid={`sketch-tool-${icon}`}
                 key={icon}
                 icon={icon}
-                disabled={!sketchEnabled}
+                disabled={readOnly || !sketchEnabled}
                 appearance={"simple"}
                 active={selected}
                 tooltipText={tooltipText}
@@ -208,7 +210,7 @@ const SketchToolsPanel: FC = () => {
         <SketchFeatureButtons data-testid="sketch-feature-buttons-edit">
           <IconButton
             icon="pencilLine"
-            disabled={!selectedSketchFeature}
+            disabled={readOnly || !selectedSketchFeature}
             appearance={"simple"}
             active={isEditingGeometry}
             placement="top"
@@ -218,7 +220,7 @@ const SketchToolsPanel: FC = () => {
           />
           <IconButton
             icon="trash"
-            disabled={!selectedSketchFeature}
+            disabled={readOnly || !selectedSketchFeature}
             appearance={"simple"}
             tooltipText={t("Delete Feature")}
             placement="top"

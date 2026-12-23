@@ -8,6 +8,7 @@ import {
   useDismiss,
   useInteractions,
   useHover,
+  useFocus,
   safePolygon,
   arrow
 } from "@floating-ui/react";
@@ -23,7 +24,8 @@ export const usePopover = ({
   offset: offsetProps,
   shift: shiftProps,
   onOpenChange,
-  triggerOnHover = false
+  triggerOnHover = false,
+  triggerOnFocus = false
 }: Omit<PopupProps, "children" | "trigger">) => {
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
 
@@ -68,7 +70,9 @@ export const usePopover = ({
     handleClose: safePolygon()
   });
 
-  const interactions = useInteractions([hover, click, dismiss]);
+  const focus = useFocus(context, { enabled: triggerOnFocus });
+
+  const interactions = useInteractions([hover, focus, click, dismiss]);
 
   return useMemo(
     () => ({

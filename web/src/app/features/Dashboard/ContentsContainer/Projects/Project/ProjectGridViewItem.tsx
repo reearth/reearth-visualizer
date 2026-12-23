@@ -22,7 +22,8 @@ const ProjectGridViewItem: FC<ProjectProps> = ({
   onProjectOpen,
   onProjectSelect,
   onProjectUpdate,
-  onProjectRemove
+  onProjectRemove,
+  readOnly
 }) => {
   const theme = useTheme();
 
@@ -46,7 +47,8 @@ const ProjectGridViewItem: FC<ProjectProps> = ({
     project,
     onProjectUpdate,
     onProjectSelect,
-    onProjectRemove
+    onProjectRemove,
+    readOnly
   });
 
   return (

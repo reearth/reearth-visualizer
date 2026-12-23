@@ -88,6 +88,7 @@ Search project: プロジェクトを検索
 All projects: すべてのプロジェクト
 Search Result for: 検索結果
 Project Name: プロジェクト名
+Your role: あなたの役割
 Last updated by: 最終更新者
 Last updated: 最終更新日時
 Created: 作成日
@@ -904,3 +905,21 @@ Failed to remove member from workspace.: ワークスペースからメンバー
 Successfully removed member from workspace!: ワークスペースからメンバーの削除に成功しました！
 Failed to update member in workspace.: ワークスペースのメンバー更新に失敗しました。
 Successfully updated member in workspace!: ワークスペースのメンバー更新に成功しました！
+Current workspace: 現在のワークスペース
+Owner: 所有者
+Admin: 管理者
+Writer: 作成者
+Reader: 閲覧者
+'You''re a Reader in this workspace. You can open projects but not edit them. Ask an Owner or Admin if you need to.': このワークスペースでのあなたの権限は閲覧者です。プロジェクトを開くことはできますが、編集はできません。必要な場合は所有者または管理者に依頼してください。
+'You''re a Reader in this workspace. You can view this project but not edit it. Ask an Owner or Admin if you need to.': このワークスペースでのあなたの権限は閲覧者です。このプロジェクトを閲覧できますが、編集はできません。必要な場合は所有者または管理者に依頼してください。
+'You''re a Reader in this workspace. You can view these settings but not change them. Ask an Owner or Admin if you need to.': このワークスペースでのあなたの権限は閲覧者です。設定を閲覧できますが、変更はできません。必要な場合は所有者または管理者に依頼してください。
+'You''re a Reader in this workspace. You can view these assets but not upload or delete them. Ask an Owner or Admin if you need to.': このワークスペースでのあなたの権限は閲覧者です。アセットを閲覧できますが、アップロードや削除はできません。必要な場合は所有者または管理者に依頼してください。
+'Readers can''t create projects. Ask an Owner or Admin.': 閲覧者はプロジェクトを作成できません。所有者または管理者に依頼してください。
+'Readers can''t edit projects. Ask an Owner or Admin.': 閲覧者はプロジェクトを編集できません。所有者または管理者に依頼してください。
+'Readers can''t restore or delete projects. Ask an Owner or Admin.': 閲覧者はプロジェクトを復元・削除できません。所有者または管理者に依頼してください。
+'Readers can''t add layers. Ask an Owner or Admin.': 閲覧者はレイヤーを追加できません。所有者または管理者に依頼してください。
+'Readers can''t add styles. Ask an Owner or Admin.': 閲覧者はスタイルを追加できません。所有者または管理者に依頼してください。
+'Readers can''t add pages. Ask an Owner or Admin.': 閲覧者はページを追加できません。所有者または管理者に依頼してください。
+'Readers can''t add widgets. Ask an Owner or Admin.': 閲覧者はウィジェットを追加できません。所有者または管理者に依頼してください。
+'Readers can''t publish. Ask an Owner or Admin.': 閲覧者は公開できません。所有者または管理者に依頼してください。
+'Readers can''t upload assets. Ask an Owner or Admin.': 閲覧者はアセットをアップロードできません。所有者または管理者に依頼してください。

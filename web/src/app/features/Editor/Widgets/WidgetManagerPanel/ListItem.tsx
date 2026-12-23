@@ -6,6 +6,8 @@ import { styled } from "@reearth/services/theme";
 import { css } from "@reearth/services/theme/reearthTheme/common";
 import { FC, useMemo } from "react";
 
+import { useEditorReadOnly } from "../../readOnly";
+
 type ListItemProps = {
   item: InstalledWidget;
   selected?: boolean;
@@ -20,7 +22,10 @@ const ListItem: FC<ListItemProps> = ({
   onItemSelect
 }) => {
   const t = useT();
+  const readOnly = useEditorReadOnly();
   const optionsMenu = useMemo(() => {
+    if (readOnly) return undefined;
+
     // If this is the data attribution widget, don't show any menu
     if (`${item.pluginId}/${item.extensionId}` === DATA_ATTRIBUTION_WIDGET_ID) {
       return undefined;
@@ -34,7 +39,7 @@ const ListItem: FC<ListItemProps> = ({
         onClick: () => onItemDelete?.(item.id)
       }
     ];
-  }, [item.extensionId, item.id, item.pluginId, onItemDelete, t]);
+  }, [item.extensionId, item.id, item.pluginId, onItemDelete, readOnly, t]);
 
   return (
     <Wrapper data-testid={`installed-widget-list-item-${item.id}`}>

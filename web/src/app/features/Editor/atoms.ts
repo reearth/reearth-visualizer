@@ -8,6 +8,14 @@ import {
   selectedPlateauDatasetId,
   selectedPlateauDatasetItem
 } from "./Map/PlateauAssetLayerCreator/atoms";
+import {
+  showAssetLayerCreatorAtom,
+  showCmsLayerCreatorAtom,
+  showPlateauAssetLayerCreatorAtom,
+  showSketchLayerCreatorAtom,
+  showUrlLayerCreatorAtom,
+  showValueLayerCreatorAtom
+} from "./Map/state";
 
 const currentCamera = atomWithReset<Camera | undefined>(undefined);
 export const useCurrentCamera = () => useAtom(currentCamera);
@@ -50,6 +58,17 @@ export const useResetAllAtoms = () => {
   const resetSceneSettingNavigationTarget = useResetAtom(sceneSettingNavigationTarget);
   const resetHighlightFieldTarget = useResetAtom(highlightFieldTarget);
 
+  // Creator modals are module-level atoms; reset them so an open creator does
+  // not carry over into the next scene (e.g. one where the user is a Reader).
+  const resetUrlLayerCreator = useResetAtom(showUrlLayerCreatorAtom);
+  const resetAssetLayerCreator = useResetAtom(showAssetLayerCreatorAtom);
+  const resetCmsLayerCreator = useResetAtom(showCmsLayerCreatorAtom);
+  const resetValueLayerCreator = useResetAtom(showValueLayerCreatorAtom);
+  const resetSketchLayerCreator = useResetAtom(showSketchLayerCreatorAtom);
+  const resetPlateauAssetLayerCreator = useResetAtom(
+    showPlateauAssetLayerCreatorAtom
+  );
+
   const resetPlateauExpendedFolderIds = useResetAtom(expandedPlateauFolderIds);
   const resetPlateauSelectedDatasetId = useResetAtom(selectedPlateauDatasetId);
   const resetPlateauSelectedDatasetItem = useResetAtom(
@@ -66,5 +85,11 @@ export const useResetAllAtoms = () => {
     resetPlateauExpendedFolderIds();
     resetPlateauSelectedDatasetId();
     resetPlateauSelectedDatasetItem();
+    resetUrlLayerCreator();
+    resetAssetLayerCreator();
+    resetCmsLayerCreator();
+    resetValueLayerCreator();
+    resetSketchLayerCreator();
+    resetPlateauAssetLayerCreator();
   };
 };

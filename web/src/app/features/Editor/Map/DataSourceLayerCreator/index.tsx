@@ -1,10 +1,12 @@
 import { Button, PopupMenu, PopupMenuItem } from "@reearth/app/lib/reearth-ui";
+import { ReadOnlyTooltip } from "@reearth/app/ui/components";
 import { config } from "@reearth/services/config";
 import { appFeature } from "@reearth/services/config/appFeatureConfig";
 import { useT } from "@reearth/services/i18n/hooks";
 import { useSetAtom } from "jotai";
 import { useCallback, useMemo } from "react";
 
+import { useEditorReadOnly } from "../../readOnly";
 import { useMapPage } from "../context";
 import {
   showAssetLayerCreatorAtom,
@@ -17,6 +19,7 @@ import {
 
 const DataSourceLayerCreator = () => {
   const t = useT();
+  const readOnly = useEditorReadOnly();
   const { sceneId, handleLayerAdd } = useMapPage();
 
   // Google Photorealistic is served by the Re:Earth provider only on EE; other
@@ -170,6 +173,25 @@ const DataSourceLayerCreator = () => {
       t
     ]
   );
+
+  if (readOnly) {
+    return (
+      <ReadOnlyTooltip
+        active
+        text={t("Readers can't add layers. Ask an Owner or Admin.")}
+        extendWidth
+      >
+        <Button
+          icon="plus"
+          title={t("New Layer")}
+          size="small"
+          extendWidth
+          disabled
+          data-testid="new-layer-button"
+        />
+      </ReadOnlyTooltip>
+    );
+  }
 
   return (
     <PopupMenu

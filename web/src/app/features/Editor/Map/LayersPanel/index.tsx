@@ -5,6 +5,7 @@ import { styled } from "@reearth/services/theme";
 import { css } from "@reearth/services/theme/reearthTheme/common";
 import { FC, useCallback, useMemo, useState } from "react";
 
+import { useEditorReadOnly } from "../../readOnly";
 import { useMapPage } from "../context";
 import DataSourceLayerCreator from "../DataSourceLayerCreator";
 
@@ -17,6 +18,7 @@ const LayersPanel: FC = () => {
   const { layers, handleLayerMove, handleLayerSelect } = useMapPage();
 
   const t = useT();
+  const readOnly = useEditorReadOnly();
 
   const [isDragging, setIsDragging] = useState(false);
   const [editingLayerNameId, setEditingLayerNameId] = useState("");
@@ -68,7 +70,7 @@ const LayersPanel: FC = () => {
             handleClassName={LAYERS_DRAG_HANDLE_CLASS_NAME}
             onMoveEnd={handleMoveEnd}
             onMoveStart={handleMoveStart}
-            dragDisabled={false}
+            dragDisabled={readOnly}
             data-testid="layer-drag-drop-list"
           />
           <EmptySpace

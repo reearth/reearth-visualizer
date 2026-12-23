@@ -22,7 +22,8 @@ const ProjectListViewItem: FC<ProjectProps> = ({
   onProjectOpen,
   onProjectSelect,
   onProjectUpdate,
-  onProjectRemove
+  onProjectRemove,
+  readOnly
 }) => {
   const theme = useTheme();
   const { creator, lastEditor, updatedAtFull, createdAtFull } =
@@ -48,7 +49,8 @@ const ProjectListViewItem: FC<ProjectProps> = ({
     project,
     onProjectUpdate,
     onProjectSelect,
-    onProjectRemove
+    onProjectRemove,
+    readOnly
   });
 
   return (

@@ -1,4 +1,5 @@
 import { Loading, Typography } from "@reearth/app/lib/reearth-ui";
+import { ReadOnlyTooltip } from "@reearth/app/ui/components";
 import {
   ManagerContent,
   ManagerHeader,
@@ -10,7 +11,7 @@ import ManagerEmptyContent from "@reearth/app/ui/components/ManagerBase/ManagerE
 import { useT } from "@reearth/services/i18n/hooks";
 import { styled, useTheme } from "@reearth/services/theme";
 import { css } from "@reearth/services/theme/reearthTheme/common";
-import { FC } from "react";
+import { FC, ReactNode } from "react";
 
 import { AcceptedAssetsTypes } from "./constants";
 import useHooks from "./hooks";
@@ -26,6 +27,13 @@ export type AssetsManagerProps = {
   size?: AssetsManagerSize;
   enableUpload?: boolean;
   enableDelete?: boolean;
+  /**
+   * When set, the upload button is disabled and this text explains why, and
+   * selected assets can't be deleted. Browsing and selecting still work.
+   */
+  readOnlyReason?: string;
+  /** Shown above the header, e.g. a notice about the user's role. */
+  notice?: ReactNode;
   allowMultipleSelection?: boolean;
   assetsTypes?: AcceptedAssetsTypes;
   layout?: ManagerLayout;
@@ -40,6 +48,8 @@ const AssetsManager: FC<AssetsManagerProps> = ({
   size = "medium",
   enableUpload = true,
   enableDelete = true,
+  readOnlyReason,
+  notice,
   allowMultipleSelection = true,
   assetsTypes,
   layout,
@@ -78,17 +88,24 @@ const AssetsManager: FC<AssetsManagerProps> = ({
   const theme = useTheme();
   return (
     <ManagerWrapper onClick={() => handleAssetSelect(undefined)}>
+      {notice && <NoticeWrapper size={size}>{notice}</NoticeWrapper>}
       <ManagerHeader
         size={size}
         actions={[
           enableUpload && (
-            <ManagerHeaderButton
+            <ReadOnlyTooltip
               key={"upload-file"}
-              title={t("Upload File")}
-              managerSize={size}
-              icon="uploadSimple"
-              onClick={handleAssetUpload}
-            />
+              active={!!readOnlyReason}
+              text={readOnlyReason ?? ""}
+            >
+              <ManagerHeaderButton
+                title={t("Upload File")}
+                managerSize={size}
+                icon="uploadSimple"
+                disabled={!!readOnlyReason}
+                onClick={handleAssetUpload}
+              />
+            </ReadOnlyTooltip>
           )
         ]}
         sortValue={sortValue}
@@ -99,6 +116,7 @@ const AssetsManager: FC<AssetsManagerProps> = ({
         showSearch
         searchPlaceholder={t("Search in all assets library")}
         enableDelete={enableDelete}
+        deleteDisabled={!!readOnlyReason}
         deleteText={`${selectedAssetIds.length} ${
           selectedAssetIds.length > 1
             ? t("Assets selected")
@@ -203,6 +221,15 @@ const AssetsManager: FC<AssetsManagerProps> = ({
     </ManagerWrapper>
   );
 };
+
+const NoticeWrapper = styled("div")<{ size: AssetsManagerSize }>(
+  ({ theme, size }) => ({
+    padding:
+      size === "medium"
+        ? `${theme.spacing.normal}px ${theme.spacing.normal}px 0`
+        : `${theme.spacing.largest}px ${theme.spacing.largest}px 0`
+  })
+);
 
 export default AssetsManager;
 

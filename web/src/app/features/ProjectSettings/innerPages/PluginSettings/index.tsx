@@ -21,6 +21,8 @@ type Props = {
     library: Extension<"plugin-library">[] | undefined;
     installed: Extension<"plugin-installed">[] | undefined;
   };
+  /** Readers only see the installed list; they cannot install or uninstall. */
+  readOnly?: boolean;
 };
 
 const PluginSettings: React.FC<Props> = ({
@@ -28,7 +30,8 @@ const PluginSettings: React.FC<Props> = ({
   isArchived,
   accessToken,
   plugins,
-  extensions
+  extensions,
+  readOnly
 }) => {
   const t = useT();
   const currentLang = useLang();
@@ -42,8 +45,8 @@ const PluginSettings: React.FC<Props> = ({
     handleUninstallPlugin
   } = useHooks({ sceneId, plugins });
 
-  const tabItems: TabItem[] = useMemo(
-    () => [
+  const tabItems: TabItem[] = useMemo(() => {
+    const items: TabItem[] = [
       {
         id: "Marketplace",
         name: t("Plugin Marketplace"),
@@ -94,29 +97,40 @@ const PluginSettings: React.FC<Props> = ({
             installFromPublicRepo={handleInstallPluginFromPublicRepo}
             installByUploadingZipFile={handleInstallPluginFromFile}
             uninstallPlugin={handleUninstallPlugin}
+            readOnly={readOnly}
           />
         )
       }
-    ],
-    [
-      accessToken,
-      extensions,
-      currentLang,
-      marketplacePlugins,
-      personalPlugins,
-      t,
-      handleInstallPluginByMarketplace,
-      handleInstallPluginFromPublicRepo,
-      handleInstallPluginFromFile,
-      handleUninstallPlugin
-    ]
-  );
+    ];
+    // The marketplace tabs are extension UIs whose install and uninstall
+    // buttons can't be disabled from here, so Readers get only the list.
+    return readOnly ? items.filter((item) => item.id === "Personal") : items;
+  }, [
+    accessToken,
+    extensions,
+    currentLang,
+    marketplacePlugins,
+    personalPlugins,
+    t,
+    handleInstallPluginByMarketplace,
+    handleInstallPluginFromPublicRepo,
+    handleInstallPluginFromFile,
+    handleUninstallPlugin,
+    readOnly
+  ]);
 
   return (
     <InnerPage wide transparent>
       {!isArchived ? (
         <Wrapper>
-          <Tabs tabStyle="separated" tabs={tabItems} background="transparent" />
+          {/* Tabs keeps its selection across tab changes; remount it when
+              read-only flips so a removed tab is never left selected. */}
+          <Tabs
+            key={readOnly ? "read-only" : "editable"}
+            tabStyle="separated"
+            tabs={tabItems}
+            background="transparent"
+          />
         </Wrapper>
       ) : (
         <ArchivedSettingNotice />

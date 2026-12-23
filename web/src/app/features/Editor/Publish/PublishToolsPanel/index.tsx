@@ -1,5 +1,5 @@
 import { Button } from "@reearth/app/lib/reearth-ui";
-import { EntryItem } from "@reearth/app/ui/components";
+import { EntryItem, ReadOnlyTooltip } from "@reearth/app/ui/components";
 import { Panel } from "@reearth/app/ui/layout";
 import { useT } from "@reearth/services/i18n/hooks";
 import { styled } from "@reearth/services/theme";
@@ -8,6 +8,7 @@ import { FC, useState } from "react";
 
 import { usePublishViewDevice } from "../../atoms";
 import Devices from "../../common/Devices";
+import { useEditorReadOnly } from "../../readOnly";
 import { usePublishPage } from "../context";
 
 import { PublishStatus } from "./common";
@@ -20,6 +21,7 @@ const PublishToolsPanel: FC = () => {
     usePublishPage();
 
   const t = useT();
+  const readOnly = useEditorReadOnly();
 
   const {
     publishItems,
@@ -66,7 +68,23 @@ const PublishToolsPanel: FC = () => {
         </LeftSection>
         {publishItem && (
           <ButtonWrapper>
-            {!publishItem.isPublished ? (
+            {readOnly ? (
+              <ReadOnlyTooltip
+                active
+                placement="bottom-end"
+                text={t("Readers can't publish. Ask an Owner or Admin.")}
+              >
+                <Button
+                  title={publishItem.isPublished ? t("Update") : t("Publish")}
+                  icon={
+                    publishItem.isPublished ? "caretDoubleUp" : "paperPlaneTilt"
+                  }
+                  size="small"
+                  disabled
+                  data-testid="publish-button-read-only"
+                />
+              </ReadOnlyTooltip>
+            ) : !publishItem.isPublished ? (
               <Button
                 title={t("Publish")}
                 icon="paperPlaneTilt"

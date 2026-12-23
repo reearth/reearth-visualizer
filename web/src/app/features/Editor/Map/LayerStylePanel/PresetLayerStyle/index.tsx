@@ -3,6 +3,7 @@ import {
   PopupMenu,
   PopupMenuItem
 } from "@reearth/app/lib/reearth-ui";
+import { ReadOnlyTooltip } from "@reearth/app/ui/components";
 import type { LayerStyle } from "@reearth/services/api/layerStyle";
 import { useLang, useT } from "@reearth/services/i18n/hooks";
 import { useEffect, FC, useCallback, useRef, useMemo } from "react";
@@ -20,12 +21,15 @@ import type { PresetStyle, PresetStyleCategory } from "./presets/types";
 import { getLayerStyleName } from "./utils";
 
 type PresetLayerStyleProps = {
+  /** Read-only users see the button disabled, with a tooltip saying why. */
+  disabled?: boolean;
   layerStyles: LayerStyle[] | undefined;
   onLayerStyleAdd: (inp: LayerStyleAddProps) => void;
   onLayerStyleSelect: (id: string | undefined) => void;
 };
 
 const PresetLayerStyle: FC<PresetLayerStyleProps> = ({
+  disabled,
   layerStyles,
   onLayerStyleAdd,
   onLayerStyleSelect
@@ -136,6 +140,18 @@ const PresetLayerStyle: FC<PresetLayerStyleProps> = ({
     () => presetConfigs.map(createMenuItem),
     [presetConfigs, createMenuItem]
   );
+
+  if (disabled) {
+    return (
+      <ReadOnlyTooltip
+        active
+        placement="top"
+        text={t("Readers can't add styles. Ask an Owner or Admin.")}
+      >
+        <IconButton icon="plus" size="large" disabled />
+      </ReadOnlyTooltip>
+    );
+  }
 
   return (
     <PopupMenu

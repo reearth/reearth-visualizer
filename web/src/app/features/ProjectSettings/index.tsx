@@ -1,4 +1,6 @@
 import Navbar from "@reearth/app/features/Navbar";
+import { useWorkspaceRole } from "@reearth/app/hooks/useWorkspaceRole";
+import { ReaderNotice } from "@reearth/app/ui/components";
 import {
   DEFAULT_SIDEBAR_WIDTH,
   SidebarMenuItem,
@@ -70,6 +72,9 @@ const ProjectSettings: FC<ProjectSettingsProps> = ({
     subId,
     tab
   });
+
+  // Readers can open every settings page but change nothing on it.
+  const { isReader } = useWorkspaceRole(workspaceId);
 
   const tabs = useMemo(
     () => [
@@ -175,6 +180,16 @@ const ProjectSettings: FC<ProjectSettingsProps> = ({
           data-testid={`project-settings-content-${tab ?? "none"}`}
           tab={tab}
         >
+          {isReader && tab !== "assets" && (
+            <NoticeWrapper>
+              <ReaderNotice
+                message={t(
+                  "You're a Reader in this workspace. You can view these settings but not change them. Ask an Owner or Admin if you need to."
+                )}
+                data-testid="project-settings-reader-notice"
+              />
+            </NoticeWrapper>
+          )}
           {tab === "general" && project && (
             <GeneralSettings
               data-testid="project-settings-general"
@@ -183,6 +198,7 @@ const ProjectSettings: FC<ProjectSettingsProps> = ({
               onUpdateProject={handleUpdateProject}
               onProjectRemove={handleProjectRemove}
               disabled={disabled}
+              readOnly={isReader}
             />
           )}
           {tab === "readme" && project && (
@@ -190,6 +206,7 @@ const ProjectSettings: FC<ProjectSettingsProps> = ({
               data-testid="project-settings-readme"
               projectMetadata={project.metadata}
               onUpdateProjectMetadata={handleUpdateProjectMetadata}
+              readOnly={isReader}
             />
           )}
           {tab === "license" && project && (
@@ -197,6 +214,7 @@ const ProjectSettings: FC<ProjectSettingsProps> = ({
               data-testid="project-settings-license"
               projectMetadata={project.metadata}
               onUpdateProjectMetadata={handleUpdateProjectMetadata}
+              readOnly={isReader}
             />
           )}
           {tab === "story" && currentStory && (
@@ -205,6 +223,7 @@ const ProjectSettings: FC<ProjectSettingsProps> = ({
               currentStory={currentStory}
               isArchived={!!project?.isArchived}
               onUpdateStory={handleUpdateStory}
+              readOnly={isReader}
             />
           )}
           {tab === "public" && project && (
@@ -220,6 +239,7 @@ const ProjectSettings: FC<ProjectSettingsProps> = ({
               onUpdateProjectBasicAuth={handleUpdateProjectBasicAuth}
               onUpdateProjectAlias={handleUpdateProjectAlias}
               onUpdateProjectGA={handleUpdateProjectGA}
+              readOnly={isReader}
             />
           )}
           {tab === "assets" && project && (
@@ -227,6 +247,7 @@ const ProjectSettings: FC<ProjectSettingsProps> = ({
               data-testid="project-settings-assets"
               projectId={projectId}
               workspaceId={workspaceId}
+              readOnly={isReader}
             />
           )}
 
@@ -238,6 +259,7 @@ const ProjectSettings: FC<ProjectSettingsProps> = ({
               accessToken={accessToken}
               plugins={plugins}
               extensions={extensions}
+              readOnly={isReader}
             />
           )}
         </Content>
@@ -274,6 +296,13 @@ const LeftSidePanel = styled("div")(({ theme }) => ({
   display: css.display.flex,
   padding: `${theme.spacing.large}px 0`,
   boxSizing: css.boxSizing.borderBox
+}));
+
+// Matches the widest settings page, so the notice lines up with the content.
+const NoticeWrapper = styled("div")(({ theme }) => ({
+  width: "100%",
+  maxWidth: 950,
+  marginBottom: theme.spacing.large
 }));
 
 const Content = styled("div")<{ tab?: ProjectSettingsTab }>(

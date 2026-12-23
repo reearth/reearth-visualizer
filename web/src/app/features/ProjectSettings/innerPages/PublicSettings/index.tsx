@@ -64,6 +64,7 @@ type Props = {
   onUpdateProjectBasicAuth: (settings: PublicBasicAuthSettingsType) => void;
   onUpdateProjectAlias: (settings: PublicAliasSettingsType) => void;
   onUpdateProjectGA: (settings: PublicGASettingsType) => void;
+  readOnly?: boolean;
 };
 
 const PublicSettings: FC<Props> = ({
@@ -76,7 +77,8 @@ const PublicSettings: FC<Props> = ({
   onUpdateProject,
   onUpdateProjectBasicAuth,
   onUpdateProjectAlias,
-  onUpdateProjectGA
+  onUpdateProjectGA,
+  readOnly
 }) => {
   const projectSettingsItem = useMemo(
     () => ({ ...project, type: "project" as const }),
@@ -102,6 +104,7 @@ const PublicSettings: FC<Props> = ({
             onUpdateBasicAuth={onUpdateStory}
             onUpdateAlias={onUpdateStoryAlias}
             onUpdateGA={onUpdateStory}
+            readOnly={readOnly}
           />
         ) : project ? (
           <PublicSettingsDetail
@@ -112,6 +115,7 @@ const PublicSettings: FC<Props> = ({
             onUpdateBasicAuth={onUpdateProjectBasicAuth}
             onUpdateAlias={onUpdateProjectAlias}
             onUpdateGA={onUpdateProjectGA}
+            readOnly={readOnly}
           />
         ) : null}
       </SettingsWrapper>

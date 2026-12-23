@@ -16,6 +16,8 @@ type TooltipProps = {
   // Darker panel (and arrow) background: theme.bg[0] instead of theme.bg[2].
   darkBackground?: boolean;
   triggerComponent?: ReactNode;
+  // Stretch the trigger to its parent's width (for full-width controls).
+  extendTriggerWidth?: boolean;
 };
 
 const Tooltip: FC<TooltipProps> = ({
@@ -27,7 +29,8 @@ const Tooltip: FC<TooltipProps> = ({
   placement,
   triggerComponent,
   width,
-  darkBackground
+  darkBackground,
+  extendTriggerWidth
 }) => {
   const theme = useTheme();
   const background = darkBackground ? theme.bg[0] : theme.bg[2];
@@ -69,6 +72,8 @@ const Tooltip: FC<TooltipProps> = ({
       placement={placement}
       trigger={trigger}
       triggerOnHover
+      triggerOnFocus
+      extendTriggerWidth={extendTriggerWidth}
       tooltip
       tooltipBackground={background}
     >
