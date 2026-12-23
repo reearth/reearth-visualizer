@@ -58,8 +58,7 @@ test.describe("Popup Plugin API — semantic (webkit)", () => {
     await expect(pluginFixture.popupFrameElement).toBeHidden();
   };
 
-  const probeCount = async () =>
-    Number(await pluginFixture.iframe.locator("#popup-probe-count").textContent());
+  const probeCount = () => pluginFixture.popupProbeCount();
   // Opens and closes the popup once, and waits until the plugin has got the
   // close event of the fixture (so every close handler has run).
   const openPopupAndClose = async () => {
@@ -108,12 +107,8 @@ test.describe("Popup Plugin API — semantic (webkit)", () => {
       description: "PLUGIN-POP-000"
     });
 
-    await expect(
-      pluginFixture.iframe.getByRole("button", { name: "Popup Show" })
-    ).toBeVisible();
-    await expect(
-      pluginFixture.iframe.getByRole("button", { name: "Popup Close" })
-    ).toBeVisible();
+    await expect(pluginFixture.widgetButton("Popup Show")).toBeVisible();
+    await expect(pluginFixture.widgetButton("Popup Close")).toBeVisible();
   });
 
   test("popup.show renders the HTML in the popup surface", async () => {

@@ -60,26 +60,11 @@ test.describe("Viewer Plugin API — semantic (webkit)", () => {
   const clickButton = (name: string) =>
     pluginFixture.iframe.getByRole("button", { name }).click();
 
-  type OpReply = { value?: unknown; error?: string };
   type PluginEvent = { type: string; arg: unknown };
 
   // Sends one viewer call to the plugin and waits for its reply.
-  let opId = 0;
   const callViewer = async (op: string, ...args: unknown[]) => {
-    const reply = await pluginFixture.iframe.locator("body").evaluate(
-      (_body, msg) =>
-        new Promise<OpReply>((resolve) => {
-          const onMessage = (e: MessageEvent) => {
-            if (e.data?.action === "viewer-op-result" && e.data.id === msg.id) {
-              window.removeEventListener("message", onMessage);
-              resolve({ value: e.data.value, error: e.data.error });
-            }
-          };
-          window.addEventListener("message", onMessage);
-          parent.postMessage({ action: "viewer-op", ...msg }, "*");
-        }),
-      { id: ++opId, op, args }
-    );
+    const reply = await pluginFixture.callPluginOp("viewer", op, ...args);
     expect(reply.error, `${op} failed`).toBeUndefined();
     return reply.value;
   };
@@ -362,9 +347,7 @@ test.describe("Viewer Plugin API — semantic (webkit)", () => {
           "tools.getScreenCoordinateFromPosition",
           position
         )) as [number, number] | null;
-        return screen
-          ? Math.hypot(screen[0] - x, screen[1] - y) < 10
-          : false;
+        return screen ? Math.hypot(screen[0] - x, screen[1] - y) < 10 : false;
       })
       .toBe(true);
   });

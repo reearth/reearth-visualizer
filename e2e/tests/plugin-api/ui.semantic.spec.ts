@@ -34,8 +34,6 @@ if (!REEARTH_E2E_EMAIL || !REEARTH_E2E_PASSWORD || !REEARTH_WEB_E2E_BASEURL) {
   throw new Error("Missing required env variables for ui.semantic.spec.ts");
 }
 
-const UI_SURFACE = ".zushi-ui-surface-container";
-
 test.describe.configure({ mode: "serial" });
 
 test.describe("UI Plugin API — semantic (webkit)", () => {
@@ -51,31 +49,14 @@ test.describe("UI Plugin API — semantic (webkit)", () => {
   const story = (description: string) =>
     test.info().annotations.push({ type: "story", description });
 
-  // Sends one ui call to the plugin. The plugin sends no reply: the spec reads
-  // the result from the host page or from the widget iframe.
-  const callUi = async (op: string, ...args: unknown[]) => {
-    await pluginFixture.iframe
-      .locator("body")
-      .evaluate(
-        (_body, msg) => parent.postMessage({ action: "ui-op", ...msg }, "*"),
-        { op, args }
-      );
-  };
-
-  const widgetText = (id: string) =>
-    pluginFixture.iframe.locator(`#${id}`).textContent();
-  const closedCount = async () => Number(await widgetText("ui-closed-count"));
-  const surfaceElement = () => page.locator(UI_SURFACE);
-  const surfaceFrameElement = () => page.locator(`${UI_SURFACE} iframe`);
-
   // Echoes a unique value through the plugin. Messages arrive in order, so
   // once the echo shows up, every earlier message from the plugin has arrived.
   let echoCount = 0;
   const waitForPluginMessages = async () => {
     const value = `barrier-${++echoCount}`;
-    await callUi("echo", value);
+    await pluginFixture.callUi("echo", value);
     await expect
-      .poll(() => widgetText("ui-received"))
+      .poll(() => pluginFixture.widgetText("ui-received"))
       .toBe(JSON.stringify(value));
   };
 
@@ -112,33 +93,33 @@ test.describe("UI Plugin API — semantic (webkit)", () => {
   test("plugin widget iframe is mounted and the ui buttons are reachable", async () => {
     story("PLUGIN-UI-000");
 
-    await expect(
-      pluginFixture.iframe.getByRole("button", { name: "UI API" })
-    ).toBeVisible();
-    await expect(surfaceElement()).toBeVisible();
+    await expect(pluginFixture.widgetButton("UI API")).toBeVisible();
+    await expect(pluginFixture.uiSurface).toBeVisible();
   });
 
   test("ui.postMessage delivers the message to the widget iframe", async () => {
     story("PLUGIN-UI-001");
 
-    await callUi("echo", { text: "hello ui", count: 2 });
+    await pluginFixture.callUi("echo", { text: "hello ui", count: 2 });
 
     await expect
-      .poll(() => widgetText("ui-received"))
+      .poll(() => pluginFixture.widgetText("ui-received"))
       .toBe(JSON.stringify({ text: "hello ui", count: 2 }));
-    await expect.poll(() => widgetText("ui-error")).toBe("");
+    await expect.poll(() => pluginFixture.widgetText("ui-error")).toBe("");
   });
 
   test("ui.resize changes the width of the widget iframe", async () => {
     story("PLUGIN-UI-002");
     surfaceChanged = true;
 
-    await callUi("resize", 321);
+    await pluginFixture.callUi("resize", 321);
 
     await expect
-      .poll(async () => (await surfaceFrameElement().boundingBox())?.width)
+      .poll(
+        async () => (await pluginFixture.uiSurfaceFrame.boundingBox())?.width
+      )
       .toBe(321);
-    await expect.poll(() => widgetText("ui-error")).toBe("");
+    await expect.poll(() => pluginFixture.widgetText("ui-error")).toBe("");
   });
 
   // Zushi adds a script to the widget HTML that sends the content size to the
@@ -149,10 +130,12 @@ test.describe("UI Plugin API — semantic (webkit)", () => {
     story("PLUGIN-UI-002-H");
     surfaceChanged = true;
 
-    await callUi("resize", 321, 400);
+    await pluginFixture.callUi("resize", 321, 400);
 
     await expect
-      .poll(async () => (await surfaceFrameElement().boundingBox())?.height)
+      .poll(
+        async () => (await pluginFixture.uiSurfaceFrame.boundingBox())?.height
+      )
       .toBe(400);
   });
 
@@ -160,11 +143,11 @@ test.describe("UI Plugin API — semantic (webkit)", () => {
     story("PLUGIN-UI-003");
     surfaceChanged = true;
 
-    await callUi("subscribe-close");
-    await callUi("close");
+    await pluginFixture.callUi("subscribe-close");
+    await pluginFixture.callUi("close");
 
-    await expect(surfaceElement()).toBeHidden();
-    await expect.poll(closedCount).toBe(1);
+    await expect(pluginFixture.uiSurface).toBeHidden();
+    await expect.poll(() => pluginFixture.uiClosedCount()).toBe(1);
   });
 
   // ui.off does not remove the handler: the close event still reaches the
@@ -174,48 +157,47 @@ test.describe("UI Plugin API — semantic (webkit)", () => {
     story("PLUGIN-UI-004");
     surfaceChanged = true;
 
-    await callUi("subscribe-close");
-    await callUi("unsubscribe-close");
-    await callUi("close");
+    await pluginFixture.callUi("subscribe-close");
+    await pluginFixture.callUi("unsubscribe-close");
+    await pluginFixture.callUi("close");
 
-    await expect(surfaceElement()).toBeHidden();
+    await expect(pluginFixture.uiSurface).toBeHidden();
     await waitForPluginMessages();
-    expect(await widgetText("ui-error")).toBe("");
-    expect(await closedCount()).toBe(0);
+    expect(await pluginFixture.widgetText("ui-error")).toBe("");
+    expect(await pluginFixture.uiClosedCount()).toBe(0);
   });
 
   test("ui.on with once gets only the first close event", async () => {
     story("PLUGIN-UI-005");
     surfaceChanged = true;
 
-    await callUi("subscribe-close", "once");
-    await callUi("close");
-    await callUi("close");
+    await pluginFixture.callUi("subscribe-close", "once");
+    await pluginFixture.callUi("close");
+    await pluginFixture.callUi("close");
 
-    await expect.poll(closedCount).toBe(1);
+    await expect.poll(() => pluginFixture.uiClosedCount()).toBe(1);
     await waitForPluginMessages();
-    expect(await closedCount()).toBe(1);
+    expect(await pluginFixture.uiClosedCount()).toBe(1);
   });
 
   test("ui.show after ui.close shows the new HTML with the given width", async () => {
     story("PLUGIN-UI-006");
     surfaceChanged = true;
 
-    await callUi("close");
-    await expect(surfaceElement()).toBeHidden();
+    await pluginFixture.callUi("close");
+    await expect(pluginFixture.uiSurface).toBeHidden();
 
-    await callUi(
-      "show",
-      '<p id="ui-shown">shown again</p>',
-      { width: 222, height: 111 }
-    );
+    await pluginFixture.callUi("show", '<p id="ui-shown">shown again</p>', {
+      width: 222,
+      height: 111
+    });
 
-    await expect(surfaceElement()).toBeVisible();
-    await expect(pluginFixture.iframe.locator("#ui-shown")).toHaveText(
-      "shown again"
-    );
+    await expect(pluginFixture.uiSurface).toBeVisible();
+    await expect(pluginFixture.uiShownText).toHaveText("shown again");
     await expect
-      .poll(async () => (await surfaceFrameElement().boundingBox())?.width)
+      .poll(
+        async () => (await pluginFixture.uiSurfaceFrame.boundingBox())?.width
+      )
       .toBe(222);
   });
 
@@ -225,9 +207,11 @@ test.describe("UI Plugin API — semantic (webkit)", () => {
     story("PLUGIN-UI-007");
     surfaceChanged = true;
 
-    await callUi("subscribe-update");
-    await callUi("resize", 300, 100);
+    await pluginFixture.callUi("subscribe-update");
+    await pluginFixture.callUi("resize", 300, 100);
 
-    await expect.poll(() => widgetText("ui-updated-count")).toBe("1");
+    await expect
+      .poll(() => pluginFixture.widgetText("ui-updated-count"))
+      .toBe("1");
   });
 });

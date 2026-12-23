@@ -19,11 +19,16 @@ const PLUGIN_ZIP = path.join(
   "../fixtures/plugins/reearth-api-test.zip"
 );
 
+const UI_SURFACE_SELECTOR = ".zushi-ui-surface-container";
+
 const MODAL_IFRAME_SELECTOR = ".zushi-modal-surface-container iframe";
 
 const POPUP_IFRAME_SELECTOR = ".zushi-popup-surface-container iframe";
 
 const SHARED_STATE_PATH = path.join(__dirname, "../.auth/plugin-project.json");
+
+/** The reply of a plugin call made with PluginFixturePage.callPluginOp. */
+export type PluginOpReply = { value?: unknown; error?: string };
 
 export type ProjectIds = {
   projectId: string;
@@ -87,7 +92,97 @@ export class PluginFixturePage {
    * selector is always unambiguous within a test suite's browser context.
    */
   get iframe(): FrameLocator {
-    return this.ui.frameLocator(".zushi-ui-surface-container iframe");
+    return this.ui.frameLocator(`${UI_SURFACE_SELECTOR} iframe`);
+  }
+
+  /** A button in the plugin widget iframe. */
+  widgetButton(name: string): Locator {
+    return this.iframe.getByRole("button", { name });
+  }
+
+  /** The text of an element in the plugin widget iframe, found by its id. */
+  async widgetText(id: string): Promise<string | null> {
+    return this.iframe.locator(`#${id}`).textContent();
+  }
+
+  /** The number an element in the plugin widget iframe shows, found by its id. */
+  async widgetCount(id: string): Promise<number> {
+    return Number(await this.widgetText(id));
+  }
+
+  /** The UI surface container on the host page (reearth.ui). */
+  get uiSurface(): Locator {
+    return this.ui.locator(UI_SURFACE_SELECTOR);
+  }
+
+  /** The iframe element of the UI surface on the host page (not its content). */
+  get uiSurfaceFrame(): Locator {
+    return this.ui.locator(`${UI_SURFACE_SELECTOR} iframe`);
+  }
+
+  /** The element with the text of the last reearth.ui.show call (id "ui-shown"). */
+  get uiShownText(): Locator {
+    return this.iframe.locator("#ui-shown");
+  }
+
+  /**
+   * Sends one reearth.ui call to the plugin. The plugin sends no reply: read
+   * the result from the host page or from the widget iframe.
+   */
+  async callUi(op: string, ...args: unknown[]): Promise<void> {
+    await this.iframe
+      .locator("body")
+      .evaluate(
+        (_body, msg) => parent.postMessage({ action: "ui-op", ...msg }, "*"),
+        { op, args }
+      );
+  }
+
+  /** How many ui close events the plugin has received (shown by the widget). */
+  async uiClosedCount(): Promise<number> {
+    return this.widgetCount("ui-closed-count");
+  }
+
+  /** How many times the modal close probes ran (shown by the widget). */
+  async modalProbeCount(): Promise<number> {
+    return this.widgetCount("modal-probe-count");
+  }
+
+  /** How many times the popup close probes ran (shown by the widget). */
+  async popupProbeCount(): Promise<number> {
+    return this.widgetCount("popup-probe-count");
+  }
+
+  private opId = 0;
+
+  /**
+   * Sends one call to the plugin and waits for its reply. The fixture plugin
+   * listens for `{ action: "<kind>-op", id, op, args }` from its iframe and
+   * answers with `{ action: "<kind>-op-result", id, value | error }`.
+   * Use it for the kinds camera, data, layers, timeline and viewer.
+   */
+  async callPluginOp(
+    kind: "camera" | "data" | "layers" | "timeline" | "viewer",
+    op: string,
+    ...args: unknown[]
+  ): Promise<PluginOpReply> {
+    return this.iframe.locator("body").evaluate(
+      (_body, msg) =>
+        new Promise<PluginOpReply>((resolve) => {
+          const onMessage = (e: MessageEvent) => {
+            if (
+              e.data?.action === `${msg.kind}-op-result` &&
+              e.data.id === msg.id
+            ) {
+              window.removeEventListener("message", onMessage);
+              resolve({ value: e.data.value, error: e.data.error });
+            }
+          };
+          window.addEventListener("message", onMessage);
+          parent.postMessage({ action: `${msg.kind}-op`, ...msg }, "*");
+        }),
+      { kind, id: ++this.opId, op, args }
+    );
   }
 
   /** The iframe of the plugin popup surface (reearth.popup.show). */

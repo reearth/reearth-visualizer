@@ -19,10 +19,7 @@
 
 import { CameraAssertions } from "@pages/cameraAssertions";
 import { CesiumViewerPage } from "@pages/cesiumViewerPage";
-import {
-  PluginFixturePage,
-  ProjectIds
-} from "@pages/pluginFixturePage";
+import { PluginFixturePage, ProjectIds } from "@pages/pluginFixturePage";
 import { test, expect, BrowserContext, Page } from "@playwright/test";
 import { createIAPContext } from "@utils/iap-auth";
 
@@ -46,7 +43,6 @@ test.describe("Camera Plugin API — semantic (webkit)", () => {
   let cameraAssertions: CameraAssertions;
   let ids: ProjectIds;
 
-  type OpReply = { value?: unknown; error?: string };
   type PluginPosition = {
     lat: number;
     lng: number;
@@ -57,22 +53,8 @@ test.describe("Camera Plugin API — semantic (webkit)", () => {
   };
 
   // Sends one camera call to the plugin and waits for its reply.
-  let opId = 0;
   const callCamera = async (op: string, ...args: unknown[]) => {
-    const reply = await pluginFixture.iframe.locator("body").evaluate(
-      (_body, msg) =>
-        new Promise<OpReply>((resolve) => {
-          const onMessage = (e: MessageEvent) => {
-            if (e.data?.action === "camera-op-result" && e.data.id === msg.id) {
-              window.removeEventListener("message", onMessage);
-              resolve({ value: e.data.value, error: e.data.error });
-            }
-          };
-          window.addEventListener("message", onMessage);
-          parent.postMessage({ action: "camera-op", ...msg }, "*");
-        }),
-      { id: ++opId, op, args }
-    );
+    const reply = await pluginFixture.callPluginOp("camera", op, ...args);
     expect(reply.error, `${op} failed`).toBeUndefined();
     return reply.value;
   };
@@ -204,7 +186,9 @@ test.describe("Camera Plugin API — semantic (webkit)", () => {
     });
 
     await callCamera("setView", TOKYO_VIEW);
-    await expect.poll(async () => (await hostPosition()).height).toBeCloseTo(10000, -1);
+    await expect
+      .poll(async () => (await hostPosition()).height)
+      .toBeCloseTo(10000, -1);
 
     await callCamera("zoomIn", 2, NO_ANIMATION);
     await expect
@@ -276,7 +260,9 @@ test.describe("Camera Plugin API — semantic (webkit)", () => {
     });
 
     await callCamera("setView", TOKYO_VIEW);
-    await expect.poll(async () => (await hostPosition()).height).toBeCloseTo(10000, -1);
+    await expect
+      .poll(async () => (await hostPosition()).height)
+      .toBeCloseTo(10000, -1);
 
     await callCamera("move", "up", 1000);
 
@@ -299,7 +285,9 @@ test.describe("Camera Plugin API — semantic (webkit)", () => {
 
     await callCamera("rotateRight", 0.5);
 
-    await expect.poll(async () => Math.abs(await headingOffset())).toBeGreaterThan(0.1);
+    await expect
+      .poll(async () => Math.abs(await headingOffset()))
+      .toBeGreaterThan(0.1);
   });
 
   test("getGlobeIntersection returns the point the camera looks at", async () => {
@@ -310,10 +298,15 @@ test.describe("Camera Plugin API — semantic (webkit)", () => {
 
     await callCamera("setView", TOKYO_VIEW);
     await expect
-      .poll(async () => (await callCamera("getGlobeIntersection", {})) as {
-        center?: { lat: number; lng: number };
-      } | null)
-      .toMatchObject({ center: { lat: expect.any(Number), lng: expect.any(Number) } });
+      .poll(
+        async () =>
+          (await callCamera("getGlobeIntersection", {})) as {
+            center?: { lat: number; lng: number };
+          } | null
+      )
+      .toMatchObject({
+        center: { lat: expect.any(Number), lng: expect.any(Number) }
+      });
 
     const result = (await callCamera("getGlobeIntersection", {
       calcViewSize: true

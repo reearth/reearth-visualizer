@@ -53,7 +53,6 @@ test.describe("Timeline Plugin API — semantic (webkit)", () => {
   const clickButton = (name: string) =>
     pluginFixture.iframe.getByRole("button", { name }).click();
 
-  type OpReply = { value?: unknown; error?: string };
   type PluginTimeline = {
     startTime: string | null;
     stopTime: string | null;
@@ -66,25 +65,8 @@ test.describe("Timeline Plugin API — semantic (webkit)", () => {
   type PluginEvent = { type: string; arg: unknown };
 
   // Sends one timeline read or event call to the plugin and waits for its reply.
-  let opId = 0;
   const callTimeline = async (op: string, ...args: unknown[]) => {
-    const reply = await pluginFixture.iframe.locator("body").evaluate(
-      (_body, msg) =>
-        new Promise<OpReply>((resolve) => {
-          const onMessage = (e: MessageEvent) => {
-            if (
-              e.data?.action === "timeline-op-result" &&
-              e.data.id === msg.id
-            ) {
-              window.removeEventListener("message", onMessage);
-              resolve({ value: e.data.value, error: e.data.error });
-            }
-          };
-          window.addEventListener("message", onMessage);
-          parent.postMessage({ action: "timeline-op", ...msg }, "*");
-        }),
-      { id: ++opId, op, args }
-    );
+    const reply = await pluginFixture.callPluginOp("timeline", op, ...args);
     expect(reply.error, `${op} failed`).toBeUndefined();
     return reply.value;
   };
@@ -308,9 +290,7 @@ test.describe("Timeline Plugin API — semantic (webkit)", () => {
     await clickButton("Timeline Set Time");
     await callTimeline("subscribe", "tick", "once");
     await clickButton("Timeline Play");
-    await expect
-      .poll(async () => (await pluginEvents("tick")).length)
-      .toBe(1);
+    await expect.poll(async () => (await pluginEvents("tick")).length).toBe(1);
 
     // The clock keeps running; the plugin must not get a second call.
     const before = (await readTimeline()).currentTime;

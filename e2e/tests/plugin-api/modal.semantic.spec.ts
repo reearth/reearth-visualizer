@@ -57,8 +57,7 @@ test.describe("Modal Plugin API — semantic (webkit)", () => {
     await expect(pluginFixture.modalFrameElement).toBeHidden();
   };
 
-  const probeCount = async () =>
-    Number(await pluginFixture.iframe.locator("#modal-probe-count").textContent());
+  const probeCount = () => pluginFixture.modalProbeCount();
   // Opens and closes the modal once, and waits until the plugin has got the
   // close event of the fixture (so every close handler has run).
   const openModalAndClose = async () => {
@@ -107,12 +106,8 @@ test.describe("Modal Plugin API — semantic (webkit)", () => {
       description: "PLUGIN-MOD-000"
     });
 
-    await expect(
-      pluginFixture.iframe.getByRole("button", { name: "Modal Show" })
-    ).toBeVisible();
-    await expect(
-      pluginFixture.iframe.getByRole("button", { name: "Modal Close" })
-    ).toBeVisible();
+    await expect(pluginFixture.widgetButton("Modal Show")).toBeVisible();
+    await expect(pluginFixture.widgetButton("Modal Close")).toBeVisible();
   });
 
   test("modal.show renders the HTML in the modal surface", async () => {

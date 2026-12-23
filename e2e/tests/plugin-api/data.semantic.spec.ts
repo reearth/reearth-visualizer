@@ -33,8 +33,6 @@ if (!REEARTH_E2E_EMAIL || !REEARTH_E2E_PASSWORD || !REEARTH_WEB_E2E_BASEURL) {
   throw new Error("Missing required env variables for data.semantic.spec.ts");
 }
 
-type OpReply = { value?: unknown; error?: string };
-
 test.describe.configure({ mode: "serial" });
 
 test.describe("Data Plugin API — semantic (webkit)", () => {
@@ -43,24 +41,10 @@ test.describe("Data Plugin API — semantic (webkit)", () => {
   let pluginFixture: PluginFixturePage;
   let cesiumViewer: CesiumViewerPage;
   let ids: ProjectIds;
-  let opId = 0;
 
   // Sends one clientStorage call to the plugin and waits for its reply.
   const callStorage = async (op: string, ...args: unknown[]) => {
-    const reply = await pluginFixture.iframe.locator("body").evaluate(
-      (_body, msg) =>
-        new Promise<OpReply>((resolve) => {
-          const onMessage = (e: MessageEvent) => {
-            if (e.data?.action === "data-op-result" && e.data.id === msg.id) {
-              window.removeEventListener("message", onMessage);
-              resolve({ value: e.data.value, error: e.data.error });
-            }
-          };
-          window.addEventListener("message", onMessage);
-          parent.postMessage({ action: "data-op", ...msg }, "*");
-        }),
-      { id: ++opId, op, args }
-    );
+    const reply = await pluginFixture.callPluginOp("data", op, ...args);
     expect(reply.error, `${op} failed`).toBeUndefined();
     return reply.value;
   };
