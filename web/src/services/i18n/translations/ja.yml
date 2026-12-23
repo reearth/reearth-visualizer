@@ -127,6 +127,8 @@ Members: メンバー
 Recycle bin: ゴミ箱
 Plugin Playground: プラグインプレイグラウンド
 Documentation: ドキュメント
+Documentation & Legal: ドキュメントと法的情報
+Cookie Policy: Cookieポリシー
 Discord: ''
 FAQ: ''
 Cesium Ion token not configured. Using fallback.: Cesium Ionトークンが設定されていません。フォールバックを使用します。
@@ -702,6 +704,7 @@ Please make sure you don't have any projects in the workspace before continuing.
 Workspace Name: ワークスペース名
 This process will delete this workspace: この操作により、このワークスペースが削除されます
 Account Settings: アカウント設定
+Share Feedback: フィードバックを共有
 Log out: ログアウト
 Workspace settings: ワークスペース設定
 Write your story :): ストーリーを書く :)

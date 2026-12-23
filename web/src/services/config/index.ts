@@ -89,6 +89,8 @@ export type Config = {
   tileServerToken?: string;
   cmsUrl?: string;
   flowUrl?: string;
+  cookiePolicyUrl?: string;
+  feedbackUrl?: string;
 } & AuthInfo;
 
 declare global {

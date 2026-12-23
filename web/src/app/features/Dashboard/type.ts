@@ -1,4 +1,4 @@
-import { IconName } from "@reearth/app/lib/reearth-ui";
+import { IconName, PopupMenuItem } from "@reearth/app/lib/reearth-ui";
 import { PublishStatus } from "@reearth/services/api/utils";
 import type { WorkspaceMember } from "@reearth/services/api/workspace/types";
 import { ProjectImportStatus, PublishmentStatus } from "@reearth/services/gql";
@@ -59,6 +59,7 @@ export type TabItems = {
   active?: boolean;
   disabled?: boolean;
   tileComponent?: ReactNode;
+  menu?: PopupMenuItem[];
 };
 
 export type User = {

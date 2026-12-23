@@ -361,6 +361,42 @@ REEARTH_FLOW_URL=https://flow.example.com
 
 **When to use**: Dev and production deployments
 
+### `REEARTH_COOKIE_POLICY_URL`
+
+URL of the cookie policy page.
+
+**Type**: `string` (URL)
+
+**Required**: No
+
+**Example**:
+
+```bash
+REEARTH_COOKIE_POLICY_URL=https://reearth.io/cookie-policy
+```
+
+**Description**: Used by the Cookie Policy entry in the "Documentation & Legal" submenu (dashboard sidebar and the editor's logo menu), which opens the URL in a new tab. Set it on the Docker image for each environment; it is written to `cookiePolicyUrl` in `reearth_config.json`. For local development set `REEARTH_WEB_COOKIE_POLICY_URL`. Without it, the Cookie Policy entry is hidden.
+
+**When to use**: Dev and production deployments
+
+### `REEARTH_FEEDBACK_URL`
+
+URL of the feedback form.
+
+**Type**: `string` (URL)
+
+**Required**: No
+
+**Example**:
+
+```bash
+REEARTH_FEEDBACK_URL=https://feedback.example.com
+```
+
+**Description**: Used by the "Share Feedback" entry in the avatar menu, which opens the URL in a new tab. Set it on the Docker image for each environment; it is written to `feedbackUrl` in `reearth_config.json`. Without it, the "Share Feedback" entry is hidden.
+
+**When to use**: Dev and production deployments
+
 ### `REEARTH_WEB_SENTRY_DSN`
 
 Sentry error tracking DSN.

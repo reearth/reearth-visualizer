@@ -2,7 +2,7 @@ import {
   appFeature,
   generateExternalUrl
 } from "@reearth/services/config/appFeatureConfig";
-import { useLang, useT } from "@reearth/services/i18n/hooks";
+import { useT } from "@reearth/services/i18n/hooks";
 import { useTheme } from "@reearth/services/theme";
 import { useMemo } from "react";
 import { useNavigate } from "react-router";
@@ -10,6 +10,7 @@ import { useNavigate } from "react-router";
 import { PopupMenuItem } from "../lib/reearth-ui";
 
 import { useAvatarMenuItems } from "./useAvatarMenuItems";
+import { useDocumentationMenuItems } from "./useDocumentationMenuItems";
 
 export default ({
   workspaceId,
@@ -28,13 +29,13 @@ export default ({
 }) => {
   const navigate = useNavigate();
   const t = useT();
-  const lang = useLang();
   const theme = useTheme();
   const avatarMenuItems = useAvatarMenuItems({
     userName,
     userEmail,
     onSignOut
   });
+  const documentationMenuItems = useDocumentationMenuItems();
 
   const workspaceManagementMenu: PopupMenuItem[] = useMemo(() => {
     const {
@@ -106,22 +107,18 @@ export default ({
       },
       {
         id: "documents",
-        title: t("Documentation"),
-        icon: "arrowExternalLink",
-        iconPosition: "right",
-        onClick: () =>
-          window.open(
-            generateExternalUrl({
-              url:
-                lang === "ja"
-                  ? "https://eukarya.notion.site/Visualizer-1a816e0fb16580bda8b2c2699f80399c"
-                  : "https://eukarya.notion.site/Visualizer-User-manual-1a816e0fb16580e3a26ac6e35f23a166"
-            }),
-            "_blank"
-          )
+        title: t("Documentation & Legal"),
+        subItem: documentationMenuItems
       }
     ],
-    [t, theme.content.main, avatarMenuItems, lang, navigate, workspaceId]
+    [
+      t,
+      theme.content.main,
+      avatarMenuItems,
+      documentationMenuItems,
+      navigate,
+      workspaceId
+    ]
   );
 
   return {
