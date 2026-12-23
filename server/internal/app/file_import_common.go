@@ -141,7 +141,8 @@ func SplitFilename(objectPath string) (string, *accountsID.WorkspaceID, *id.Proj
 }
 
 type ImportIdentity interface {
-	// Resolve fails for an unknown or deactivated user, where the database path returns no user.
+	// Resolve fails for an unknown user, as the database path does, and also for a
+	// deactivated user, whom the database path returns.
 	Resolve(ctx context.Context, uid accountsID.UserID) (*adpaccounts.Identity, error)
 }
 
