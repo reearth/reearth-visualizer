@@ -3,7 +3,7 @@ package config
 import (
 	"net/url"
 	"os"
-	"strconv"
+	"slices"
 	"strings"
 	"time"
 
@@ -221,28 +221,47 @@ func ReadConfig(debug bool) (*Config, error) {
 }
 
 func (c *Config) Print() string {
-	s := pp.Sprint(c)
-	for _, secret := range c.secrets() {
-		if secret == "" {
-			continue
-		}
-		s = strings.ReplaceAll(s, secret, "***")
-		// pp prints strings quoted, so a secret with a newline (a PEM key)
-		// appears only in its escaped form.
-		q := strconv.Quote(secret)
-		s = strings.ReplaceAll(s, q[1:len(q)-1], "***")
+	masked := *c
+	masked.DB_Users = slices.Clone(c.DB_Users)
+	if c.Marketplace.OAuth != nil {
+		oauth := *c.Marketplace.OAuth
+		masked.Marketplace.OAuth = &oauth
 	}
-	return s
+	for _, secret := range masked.secrets() {
+		if *secret != "" {
+			*secret = "***"
+		}
+	}
+	return pp.Sprint(&masked)
 }
 
 func (c *Config) UseMockAuth() bool {
 	return c.Dev && c.MockAuth
 }
 
-func (c *Config) secrets() []string {
-	s := []string{c.DB, c.Auth0.ClientSecret, c.Visualizer.PublishedGateway.Token, c.Visualizer.PublishedGateway.PreviousToken, c.Visualizer.CMS.Token, c.AccountsAPI.ClientKey}
-	for _, ac := range c.DB_Users {
-		s = append(s, ac.URI)
+func (c *Config) secrets() []*string {
+	s := []*string{
+		&c.DB,
+		&c.Auth0.ClientSecret,
+		&c.SignupSecret,
+		&c.HealthCheck.Password,
+		&c.Marketplace.Secret,
+		&c.SMTP.Password,
+		&c.SendGrid.API,
+		&c.Cloudflare.APIToken,
+		&c.Visualizer.InternalApi.Token,
+		&c.Visualizer.PublishedGateway.Token,
+		&c.Visualizer.PublishedGateway.PreviousToken,
+		&c.Visualizer.Policy.Checker.Token,
+		&c.Visualizer.DomainChecker.Token,
+		&c.Visualizer.CMS.Token,
+		&c.AccountsAPI.ClientKey,
+	}
+	if c.Marketplace.OAuth != nil {
+		s = append(s, &c.Marketplace.OAuth.ClientSecret)
+	}
+	for i := range c.DB_Users {
+		s = append(s, &c.DB_Users[i].URI)
 	}
 	return s
 }
