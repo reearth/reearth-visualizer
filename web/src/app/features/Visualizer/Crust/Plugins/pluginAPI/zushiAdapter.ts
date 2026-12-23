@@ -66,6 +66,7 @@ import type { PluginPopupInfo } from "../Plugin/PopupContainer";
 import type { Context } from "../types";
 import { copyWithOverrides } from "../utils/copyWithOverrides";
 import type { Events } from "../utils/events";
+import { getFunctionFingerprintString } from "../utils/fingerprint";
 
 import type { CommonReearth } from "./commonReearth";
 import { exposedReearth } from "./exposedReearth";
@@ -202,8 +203,8 @@ type MessageHandlers = {
  * Provides on/off/once semantics for close events
  */
 type CloseEventManager = {
-  handlers: Set<() => void>;
-  onceHandlers: Set<() => void>;
+  handlers: Map<() => void, string>;
+  onceHandlers: Map<() => void, string>;
   trigger: () => void;
   on: (callback: () => void, once?: boolean) => void;
   off: (callback: () => void) => void;
@@ -218,16 +219,21 @@ type CloseEventManager = {
  * PROBLEM: Zushi's surface API doesn't provide built-in event management. We need
  * to implement our own event system to support the on/off/once pattern.
  *
- * SOLUTION: Manually manage two Sets of handlers:
+ * SOLUTION: Manually manage two Maps of handlers (handler -> fingerprint):
  * - handlers: Regular listeners (persist until explicitly removed)
  * - onceHandlers: One-time listeners (automatically removed after firing)
  *
  * HOW:
- * 1. Store handlers in Sets (efficient add/remove)
+ * 1. Store handlers in Maps (efficient add/remove)
  * 2. trigger() executes all handlers when surface closes
- * 3. on() adds handlers (to appropriate Set based on once flag)
- * 4. off() removes handlers from both Sets
+ * 3. on() adds handlers (to appropriate Map based on once flag)
+ * 4. off() removes handlers from both Maps
  * 5. onceHandlers are cleared after trigger()
+ *
+ * off() also matches by function fingerprint. The plugin sandbox can give the
+ * host a new function object on each call, so the function passed to off() is
+ * often not the same object that was passed to on(). utils/events.ts handles
+ * this the same way.
  *
  * This pattern is used for:
  * - UI surface close events (reearth.ui.on("close", ...))
@@ -235,15 +241,29 @@ type CloseEventManager = {
  * - Popup surface close events (reearth.popup.on("close", ...))
  */
 function createCloseEventManager(surfaceName: string): CloseEventManager {
-  const handlers = new Set<() => void>();
-  const onceHandlers = new Set<() => void>();
+  const handlers = new Map<() => void, string>();
+  const onceHandlers = new Map<() => void, string>();
+
+  const deleteHandler = (
+    registered: Map<() => void, string>,
+    callback: () => void
+  ) => {
+    if (registered.delete(callback)) return;
+    const fingerprint = getFunctionFingerprintString(callback);
+    for (const [handler, handlerFingerprint] of registered) {
+      if (handlerFingerprint === fingerprint) {
+        registered.delete(handler);
+        return;
+      }
+    }
+  };
 
   return {
     handlers,
     onceHandlers,
     trigger() {
       // Execute regular handlers
-      handlers.forEach((handler) => {
+      handlers.forEach((_fingerprint, handler) => {
         try {
           handler();
         } catch (err) {
@@ -254,7 +274,7 @@ function createCloseEventManager(surfaceName: string): CloseEventManager {
         }
       });
       // Execute once handlers and clear them
-      onceHandlers.forEach((handler) => {
+      onceHandlers.forEach((_fingerprint, handler) => {
         try {
           handler();
         } catch (err) {
@@ -267,15 +287,16 @@ function createCloseEventManager(surfaceName: string): CloseEventManager {
       onceHandlers.clear();
     },
     on(callback: () => void, once = false) {
+      const fingerprint = getFunctionFingerprintString(callback);
       if (once) {
-        onceHandlers.add(callback);
+        onceHandlers.set(callback, fingerprint);
       } else {
-        handlers.add(callback);
+        handlers.set(callback, fingerprint);
       }
     },
     off(callback: () => void) {
-      handlers.delete(callback);
-      onceHandlers.delete(callback);
+      deleteHandler(handlers, callback);
+      deleteHandler(onceHandlers, callback);
     }
   };
 }

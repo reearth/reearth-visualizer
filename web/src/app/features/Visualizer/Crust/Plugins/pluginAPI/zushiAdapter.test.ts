@@ -1235,4 +1235,103 @@ describe("zushiAdapter", () => {
       expect(onPopupClose).not.toHaveBeenCalled();
     });
   });
+
+  describe("close event off()", () => {
+    const createApi = () => {
+      const factory = createZushiExposedAPI(
+        () => createMockReearthContext(),
+        {
+          onMessage: vi.fn(),
+          offMessage: vi.fn(),
+          onceMessage: vi.fn(),
+          dispatchMessage: vi.fn()
+        },
+        () => {}
+      );
+      const surfaces = {
+        ui: createMockSurface(),
+        modal: createMockSurface(),
+        popup: createMockSurface()
+      };
+      return factory({ surfaces, startEventLoop: vi.fn() } as any).reearth;
+    };
+
+    // Two function objects with the same source, like the ones the plugin
+    // sandbox hands to the host when the plugin passes one function twice.
+    const makeHandler = (calls: string[]) => () => {
+      calls.push("closed");
+    };
+
+    type CloseSurface = {
+      on: (
+        type: "close",
+        callback: () => void,
+        options?: { once?: boolean }
+      ) => void;
+      off: (type: "close", callback: () => void) => void;
+      close: () => void;
+    };
+
+    describe.each(["ui", "modal", "popup"] as const)("%s", (name) => {
+      // Opens the surface and returns it, so close() really closes something.
+      const open = (): CloseSurface => {
+        const reearth = createApi();
+        if (name === "ui") reearth.ui.show("<div>test</div>");
+        else reearth[name].show("<div>test</div>", {});
+        return reearth[name] as CloseSurface;
+      };
+
+      test("off with the same function stops the handler", () => {
+        const surface = open();
+        const calls: string[] = [];
+        const handler = makeHandler(calls);
+
+        surface.on("close", handler);
+        surface.off("close", handler);
+        surface.close();
+
+        expect(calls).toEqual([]);
+      });
+
+      test("off with another function object of the same source stops the handler", () => {
+        const surface = open();
+        const calls: string[] = [];
+        const registered = makeHandler(calls);
+        const passedToOff = makeHandler(calls);
+        expect(passedToOff).not.toBe(registered);
+
+        surface.on("close", registered);
+        surface.off("close", passedToOff);
+        surface.close();
+
+        expect(calls).toEqual([]);
+      });
+
+      test("off with another function object also removes a once handler", () => {
+        const surface = open();
+        const calls: string[] = [];
+
+        surface.on("close", makeHandler(calls), { once: true });
+        surface.off("close", makeHandler(calls));
+        surface.close();
+
+        expect(calls).toEqual([]);
+      });
+
+      test("off with a different function keeps the handler", () => {
+        const surface = open();
+        const calls: string[] = [];
+        const other: string[] = [];
+
+        surface.on("close", makeHandler(calls));
+        surface.off("close", () => {
+          other.push("other");
+        });
+        surface.close();
+
+        expect(calls).toEqual(["closed"]);
+        expect(other).toEqual([]);
+      });
+    });
+  });
 });
