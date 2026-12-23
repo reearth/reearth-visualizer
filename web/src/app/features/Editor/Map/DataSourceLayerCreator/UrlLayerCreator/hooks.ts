@@ -89,6 +89,10 @@ export default ({ sceneId, onClose, onSubmit }: Props) => {
             "The URL could not be reached. Check the link or your network connection."
           );
         case "invalidData":
+          if (selected === "czml")
+            return t(
+              'The URL returned invalid CZML. The data must be an array of packets whose first packet has "id": "document" and a "version" (e.g. "1.0").'
+            );
           return t(
             "The URL returned empty or unreadable data. Check that it points to a valid {{format}} file.",
             { format: label }

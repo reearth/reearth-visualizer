@@ -1,6 +1,7 @@
+import { useDocumentationMenuItems } from "@reearth/app/hooks/useDocumentationMenuItems";
 import { DEFAULT_SIDEBAR_WIDTH } from "@reearth/app/ui/components/Sidebar";
 import WarningBanner from "@reearth/ee/features/WarningBanner";
-import { useLang, useT } from "@reearth/services/i18n/hooks";
+import { useT } from "@reearth/services/i18n/hooks";
 import { styled } from "@reearth/services/theme";
 import { css } from "@reearth/services/theme/reearthTheme/common";
 import { FC, useMemo } from "react";
@@ -19,7 +20,7 @@ export type DashboardProps = {
 
 const Dashboard: FC<DashboardProps> = ({ workspaceId }) => {
   const t = useT();
-  const lang = useLang();
+  const documentationMenuItems = useDocumentationMenuItems();
 
   const topTabItems: Omit<TabItems[], "active"> = useMemo(
     () => [
@@ -40,12 +41,9 @@ const Dashboard: FC<DashboardProps> = ({ workspaceId }) => {
       },
       {
         id: "documentation",
-        text: t("Documentation"),
+        text: t("Documentation & Legal"),
         icon: "book",
-        path:
-          lang === "ja"
-            ? "https://eukarya.notion.site/Visualizer-1a816e0fb16580bda8b2c2699f80399c"
-            : "https://eukarya.notion.site/Visualizer-User-manual-1a816e0fb16580e3a26ac6e35f23a166"
+        menu: documentationMenuItems
       },
       {
         id: "discord",
@@ -60,7 +58,7 @@ const Dashboard: FC<DashboardProps> = ({ workspaceId }) => {
         path: "https://eukarya.notion.site/FAQ-19616e0fb16580f190aace7a918bfdd2"
       }
     ],
-    [t, lang]
+    [t, documentationMenuItems]
   );
 
   const {

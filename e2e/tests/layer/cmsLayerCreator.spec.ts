@@ -1,5 +1,6 @@
 import { faker } from "@faker-js/faker";
 import { test, expect, BrowserContext, Page } from "@playwright/test";
+import { e2eProjectName } from "@utils/run-id";
 
 import { STORAGE_STATE } from "../../global-setup";
 import { AssetLayerCreatorPage } from "../../pages/assetLayerCreatorPage";
@@ -16,7 +17,7 @@ if (!REEARTH_E2E_EMAIL || !REEARTH_E2E_PASSWORD || !REEARTH_WEB_E2E_BASEURL) {
   throw new Error("Missing required variables.");
 }
 
-const projectName = "e2e-" + faker.string.alpha(15);
+const projectName = e2eProjectName(faker.string.alpha(15));
 const projectAlias = faker.string.alpha(20);
 
 // The CMS is mocked: its GraphQL operations are answered in the browser and
@@ -81,7 +82,9 @@ const CMS_ASSETS = [
   asset("asset-geojson", "cms-p1", "roads.geojson", "geo"),
   asset("asset-mvt", "cms-p1", "tiles.zip", "geo_mvt", "done"),
   asset("asset-wms", "cms-p2", "tokyo_wms.cgi", "unknown"),
-  asset("asset-glb", "cms-p2", "building.glb", "model_3d")
+  asset("asset-glb", "cms-p2", "building.glb", "model_3d"),
+  asset("asset-czml", "cms-p2", "flights.czml", "geo_czml"),
+  asset("asset-czml-no-version", "cms-p2", "no_version.czml", "geo_czml")
 ];
 
 const connection = <T extends { projectId: string }>(
@@ -103,6 +106,16 @@ const VALID_GEOJSON = JSON.stringify({
     }
   ]
 });
+
+// Cesium only loads CZML whose "document" packet has a version.
+const VALID_CZML = JSON.stringify([
+  { id: "document", name: "Flights", version: "1.0" },
+  { id: "tokyo", position: { cartographicDegrees: [139.6917, 35.6895, 0] } }
+]);
+const NO_VERSION_CZML = JSON.stringify([
+  { id: "document", name: "Flights" },
+  { id: "tokyo", position: { cartographicDegrees: [139.6917, 35.6895, 0] } }
+]);
 
 // A model's first items from the Public API, as the details preview asks
 // for them: the id, CMS metadata and geometry are left out of its table.
@@ -144,8 +157,11 @@ test.describe("Add Layer from CMS", () => {
   let graphQLCalls: Record<string, number>;
 
   test.beforeAll(async ({ browser }) => {
+    // Some environments register a service worker (/sw.js). Requests it
+    // handles skip page.route(), so the mocks below would not apply.
     context = await createIAPContext(browser, REEARTH_WEB_E2E_BASEURL || "", {
-      storageState: STORAGE_STATE
+      storageState: STORAGE_STATE,
+      serviceWorkers: "block"
     });
     page = await context.newPage();
     dashBoardPage = new DashBoardPage(page);
@@ -188,6 +204,12 @@ test.describe("Add Layer from CMS", () => {
     });
     await assetLayerCreator.mockUrl(/\/assets\/roads\.geojson$/, {
       body: VALID_GEOJSON
+    });
+    await assetLayerCreator.mockUrl(/\/assets\/flights\.czml$/, {
+      body: VALID_CZML
+    });
+    await assetLayerCreator.mockUrl(/\/assets\/no_version\.czml$/, {
+      body: NO_VERSION_CZML
     });
 
     await page.goto(REEARTH_WEB_E2E_BASEURL || "", {
@@ -498,5 +520,42 @@ test.describe("Add Layer from CMS", () => {
     });
     await expect(assetLayerCreator.modal).not.toBeVisible({ timeout: 10_000 });
     await projectScreen.verifyLayerAdded("tokyo_wms");
+  });
+
+  test("Assets: reports a CZML asset without a version", async () => {
+    test.info().annotations.push({ type: "story", description: "US-EXTL-009" });
+    await openTab("cmsAssets");
+    await assetLayerCreator.selectCard("asset-czml-no-version");
+    await assetLayerCreator.submitButton.click();
+
+    await expect(assetLayerCreator.error).toContainText(
+      "Cannot add this Asset"
+    );
+    await expect(assetLayerCreator.error).toContainText(
+      'This file is not valid CZML. The data must be an array of packets whose first packet has "id": "document" and a "version" (e.g. "1.0").'
+    );
+    await expect(assetLayerCreator.checking).not.toBeVisible();
+    await expect(assetLayerCreator.modal).toBeVisible();
+
+    await assetLayerCreator.errorCloseButton.click();
+    await expect(assetLayerCreator.error).not.toBeVisible();
+    await assetLayerCreator.cancel();
+  });
+
+  test("Assets: adds a CZML asset with a version", async () => {
+    test.info().annotations.push({ type: "story", description: "US-EXTL-009" });
+    await openTab("cmsAssets");
+    await assetLayerCreator.selectCard("asset-czml");
+
+    const added = assetLayerCreator.waitForAddedLayer();
+    await assetLayerCreator.submitButton.click();
+    expect(await added).toMatchObject({
+      title: "flights",
+      config: {
+        data: { type: "czml", url: `${MOCK_HOST}/assets/flights.czml` }
+      }
+    });
+    await expect(assetLayerCreator.modal).not.toBeVisible({ timeout: 10_000 });
+    await projectScreen.verifyLayerAdded("flights");
   });
 });

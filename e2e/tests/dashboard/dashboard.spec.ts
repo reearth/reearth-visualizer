@@ -2,6 +2,7 @@ import path from "path";
 
 import { faker } from "@faker-js/faker";
 import { test, expect, BrowserContext, Page } from "@playwright/test";
+import { e2eProjectName } from "@utils/run-id";
 
 import { STORAGE_STATE } from "../../global-setup";
 import { DashBoardPage } from "../../pages/dashBoardPage";
@@ -16,9 +17,9 @@ const REEARTH_WEB_E2E_BASEURL = process.env.REEARTH_WEB_E2E_BASEURL;
 if (!REEARTH_E2E_EMAIL || !REEARTH_E2E_PASSWORD || !REEARTH_WEB_E2E_BASEURL) {
   throw new Error("Missing required variables.");
 }
-const projectName = "e2e-" + faker.lorem.words(2);
+const projectName = e2eProjectName(faker.lorem.words(2));
 const projectDescription = faker.lorem.sentence();
-const specialProjectName = "e2e-" + faker.lorem.words(2) + "!@#$%^&*()_+";
+const specialProjectName = e2eProjectName(faker.lorem.words(2) + "!@#$%^&*()_+");
 const projectAlias = faker.string.alphanumeric(15);
 
 const fileName = "Test_Asset_migration.zip";
@@ -117,6 +118,9 @@ test.describe("DASHBOARD - Test cases", () => {
     await dashBoardPage.recycleBin.click();
     // await expect(recycleBinPage.projectTitles).toBeVisible();
     await recycleBinPage.recoverProject(projectName);
+    // Wait until the recover request is done. Opening the projects list before
+    // that can show it without the project.
+    await expect(recycleBinPage.recycleBinItem(projectName)).not.toBeVisible();
   });
 
   test("Verify the project has successfully been recover", async () => {

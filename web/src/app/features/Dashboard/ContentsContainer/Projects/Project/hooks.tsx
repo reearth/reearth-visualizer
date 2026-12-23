@@ -15,7 +15,7 @@ import { Project as ProjectType } from "../../../type";
 
 type Props = {
   project: ProjectType;
-  onProjectUpdate?: (project: ProjectType, projectId: string) => void;
+  onProjectUpdate?: (project: Partial<ProjectType>, projectId: string) => void;
   onProjectSelect?: (e?: MouseEvent<Element>, projectId?: string) => void;
   onProjectRemove?: (projectId: string) => Promise<boolean>;
 };
@@ -141,13 +141,9 @@ export default ({
     (e: MouseEvent) => {
       e.stopPropagation();
       setIsStarred(!isStarred);
-      const updatedProject: ProjectType = {
-        ...project,
-        starred: !isStarred
-      };
-      onProjectUpdate?.(updatedProject, project.id);
+      onProjectUpdate?.({ starred: !isStarred }, project.id);
     },
-    [isStarred, onProjectUpdate, project]
+    [isStarred, onProjectUpdate, project.id]
   );
 
   const projectPublished = useMemo(() => {
