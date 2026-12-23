@@ -5,8 +5,8 @@ import { useMemo } from "react";
 import { PopupMenuItem } from "../lib/reearth-ui";
 
 const DOCUMENTATION_URL = {
-  ja: "https://eukarya.notion.site/Visualizer-1a816e0fb16580bda8b2c2699f80399c",
-  en: "https://eukarya.notion.site/Visualizer-User-manual-1a816e0fb16580e3a26ac6e35f23a166"
+  ja: "https://docs.reearth.io/ja/visualizer/",
+  en: "https://docs.reearth.io/en/visualizer/"
 };
 
 // Items of the "Documentation & Legal" submenu, shared by the dashboard

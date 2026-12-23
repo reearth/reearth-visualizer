@@ -294,7 +294,7 @@ export const SidebarTopSection = styled("div")(({ theme }) => ({
   flexDirection: css.flexDirection.row,
   alignItems: css.alignItems.center,
   gap: theme.spacing.normal,
-  padding: theme.spacing.normal,
+  padding: theme.spacing.normal
 }));
 
 const Version = styled("div")(({ theme }) => ({
