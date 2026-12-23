@@ -400,21 +400,21 @@ test.describe("Viewer Plugin API — semantic (webkit)", () => {
     await lookAtTokyo();
 
     // The shared project has no terrain, so the ground is the ellipsoid.
+    // Right after the camera moves the globe height is not settled yet (it can
+    // read -12 m for a moment), so wait until it is near zero. The fixture turns
+    // undefined into null and Math.abs(null) is 0, so only a number counts.
+    const distanceFromZero = async (path: string, ...args: unknown[]) => {
+      const value = await viewerCall(path, ...args);
+      return typeof value === "number" ? Math.abs(value) : Infinity;
+    };
     await expect
-      .poll(async () => viewerCall("tools.getGlobeHeightByCamera"))
-      .toEqual(expect.any(Number));
-    expect(
-      Math.abs((await viewerCall("tools.getGlobeHeightByCamera")) as number)
-    ).toBeLessThan(1);
-    expect(
-      Math.abs(
-        (await viewerCall(
-          "tools.getGlobeHeight",
-          TOKYO.lng,
-          TOKYO.lat
-        )) as number
+      .poll(() => distanceFromZero("tools.getGlobeHeightByCamera"))
+      .toBeLessThan(1);
+    await expect
+      .poll(() =>
+        distanceFromZero("tools.getGlobeHeight", TOKYO.lng, TOKYO.lat)
       )
-    ).toBeLessThan(1);
+      .toBeLessThan(1);
   });
 
   test("tools.isPositionVisibleOnGlobe is true near the camera and false on the far side", async () => {
