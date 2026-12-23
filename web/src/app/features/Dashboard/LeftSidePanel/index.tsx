@@ -105,6 +105,7 @@ const LeftSidePanel: FC<Props> = ({
               disabled={tab.disabled}
               data-testid={`sidebar-tab-${tab.id}`}
               tileComponent={tab.tileComponent}
+              menu={tab.menu}
             />
           ))}
         </SidebarButtonsWrapper>

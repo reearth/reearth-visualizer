@@ -52,7 +52,10 @@ func (i *Root) manifest(sid *id.SceneID, tl *TranslatedRoot) (*Manifest, error) 
 			te = tl.Extensions[string(e.ID)]
 		}
 
-		extension, extensionSchema, err2 := e.extension(pid, i.System, te)
+		// Use the system flag of the resolved plugin ID, not the raw manifest flag.
+		// Only the official plugin is a system plugin, so a personal plugin that
+		// sets `system: true` cannot build system extensions (visualizer, infobox).
+		extension, extensionSchema, err2 := e.extension(pid, pid.System(), te)
 		if err2 != nil {
 			return nil, errInvalidManifestWith(rerror.From(fmt.Sprintf("ext (%s)", e.ID), err2))
 		}

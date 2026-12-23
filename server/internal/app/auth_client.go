@@ -28,6 +28,11 @@ func attachOpMiddlewareMockUser(cfg *ServerConfig) echo.MiddlewareFunc {
 
 			ctx = adapter.AttachCurrentHost(ctx, cfg.Config.Host)
 
+			if req.URL.Path == "/api/signup" {
+				c.SetRequest(req.WithContext(ctx))
+				return next(c)
+			}
+
 			authInfo := adapter.GetAuthInfo(ctx)
 
 			var u *accountsUser.User

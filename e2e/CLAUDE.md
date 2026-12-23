@@ -204,10 +204,11 @@ All UI interactions should go through POM classes in `pages/`. Avoid writing raw
 
 ## 7. Test Data & Cleanup
 
-- All test-created projects must be prefixed `e2e-`: `const projectName = "e2e-" + faker.lorem.words(2)`
-- `global-teardown.ts` deletes all `e2e-*` projects after the run
-- `cleanupStaleE2eProjects()` runs in global setup to clear leftovers from crashed runs
-- Recycle bin auto-cleared when count ≥ 16 (prevents recycle bin test failures)
+- All test-created projects must be named with `e2eProjectName()` from `utils/run-id.ts`: `const projectName = e2eProjectName(faker.lorem.words(2))`. It gives `e2e-<runId>-…`, where the run id is different for every run.
+- The workspace is shared by every run at the same time (CI jobs of other PRs, local runs), so cleanup must never touch the projects of other runs.
+- `global-teardown.ts` deletes only this run's projects (`e2e-<runId>-*`)
+- `cleanupStaleE2eProjects()` and `cleanupRecycleBin()` run in global setup and delete only projects not updated for 3 hours (leftovers from crashed runs)
+- Global setup also clears stale projects from the recycle bin (same 3-hour rule), so leftovers of crashed runs do not pile up there. A run never clears a recent project, because it may belong to a run in parallel
 - Always use `faker` for unique project names/aliases — never hardcode
 - Every test that creates data must clean up in `afterAll`
 

@@ -11,6 +11,7 @@ import (
 	"github.com/reearth/reearth/server/internal/usecase/repo"
 	"github.com/reearth/reearth/server/pkg/id"
 	"github.com/reearth/reearth/server/pkg/property"
+	"github.com/reearth/reearthx/log"
 	"github.com/reearth/reearthx/usecasex"
 )
 
@@ -20,6 +21,7 @@ type Property struct {
 	propertyRepo       repo.Property
 	propertySchemaRepo repo.PropertySchema
 	sceneRepo          repo.Scene
+	projectRepo        repo.Project
 	assetRepo          repo.Asset
 	file               gateway.File
 	transaction        usecasex.Transaction
@@ -31,6 +33,7 @@ func NewProperty(r *repo.Container, gr *gateway.Container) interfaces.Property {
 		propertyRepo:       r.Property,
 		propertySchemaRepo: r.PropertySchema,
 		sceneRepo:          r.Scene,
+		projectRepo:        r.Project,
 		assetRepo:          r.Asset,
 		transaction:        r.Transaction,
 		file:               gr.File,
@@ -98,10 +101,16 @@ func (i *Property) UpdateValue(ctx context.Context, inp interfaces.UpdatePropert
 		return nil, nil, nil, nil, err
 	}
 
+	i.touchProject(ctx, p.Scene())
 	return p, pgl, pg, field, nil
 }
 
 func (i *Property) RemoveField(ctx context.Context, inp interfaces.RemovePropertyFieldParam, operator *usecase.Operator) (p *property.Property, err error) {
+	defer func(c context.Context) {
+		if err == nil && p != nil {
+			i.touchProject(c, p.Scene())
+		}
+	}(ctx)
 	tx, err := i.transaction.Begin(ctx)
 	if err != nil {
 		return
@@ -139,6 +148,11 @@ func (i *Property) RemoveField(ctx context.Context, inp interfaces.RemovePropert
 }
 
 func (i *Property) LinkValue(ctx context.Context, inp interfaces.LinkPropertyValueParam, operator *usecase.Operator) (p *property.Property, pgl *property.GroupList, pg *property.Group, field *property.Field, err error) {
+	defer func(c context.Context) {
+		if err == nil && p != nil {
+			i.touchProject(c, p.Scene())
+		}
+	}(ctx)
 	tx, err := i.transaction.Begin(ctx)
 	if err != nil {
 		return
@@ -180,6 +194,11 @@ func (i *Property) LinkValue(ctx context.Context, inp interfaces.LinkPropertyVal
 }
 
 func (i *Property) UnlinkValue(ctx context.Context, inp interfaces.UnlinkPropertyValueParam, operator *usecase.Operator) (p *property.Property, pgl *property.GroupList, pg *property.Group, field *property.Field, err error) {
+	defer func(c context.Context) {
+		if err == nil && p != nil {
+			i.touchProject(c, p.Scene())
+		}
+	}(ctx)
 	tx, err := i.transaction.Begin(ctx)
 	if err != nil {
 		return
@@ -226,6 +245,11 @@ func (i *Property) UnlinkValue(ctx context.Context, inp interfaces.UnlinkPropert
 }
 
 func (i *Property) AddItem(ctx context.Context, inp interfaces.AddPropertyItemParam, operator *usecase.Operator) (p *property.Property, _ *property.GroupList, pg *property.Group, err error) {
+	defer func(c context.Context) {
+		if err == nil && p != nil {
+			i.touchProject(c, p.Scene())
+		}
+	}(ctx)
 	tx, err := i.transaction.Begin(ctx)
 	if err != nil {
 		return
@@ -318,6 +342,11 @@ func (i *Property) AddItem(ctx context.Context, inp interfaces.AddPropertyItemPa
 }
 
 func (i *Property) MoveItem(ctx context.Context, inp interfaces.MovePropertyItemParam, operator *usecase.Operator) (p *property.Property, _ *property.GroupList, _ *property.Group, err error) {
+	defer func(c context.Context) {
+		if err == nil && p != nil {
+			i.touchProject(c, p.Scene())
+		}
+	}(ctx)
 	tx, err := i.transaction.Begin(ctx)
 	if err != nil {
 		return
@@ -357,6 +386,11 @@ func (i *Property) MoveItem(ctx context.Context, inp interfaces.MovePropertyItem
 }
 
 func (i *Property) RemoveItem(ctx context.Context, inp interfaces.RemovePropertyItemParam, operator *usecase.Operator) (p *property.Property, err error) {
+	defer func(c context.Context) {
+		if err == nil && p != nil {
+			i.touchProject(c, p.Scene())
+		}
+	}(ctx)
 	tx, err := i.transaction.Begin(ctx)
 	if err != nil {
 		return
@@ -435,5 +469,15 @@ func (i *Property) UpdateItems(ctx context.Context, inp interfaces.UpdatePropert
 		return nil, err
 	}
 
+	i.touchProject(ctx, p.Scene())
 	return p, nil
+}
+
+func (i *Property) touchProject(ctx context.Context, sceneID id.SceneID) {
+	err := runWithTxRetry(ctx, i.transaction, txMaxRetries, func(txCtx context.Context) error {
+		return updateProjectUpdatedAtByScene(txCtx, sceneID, i.projectRepo, i.sceneRepo)
+	})
+	if err != nil {
+		log.Warnfc(ctx, "property: failed to update project updated time: %v", err)
+	}
 }

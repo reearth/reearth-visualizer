@@ -25,7 +25,7 @@ infrastructure is designed so:
 ```
 e2e/fixtures/plugins/reearth-api-test/
   camera-test.js          ← fragment: Camera API buttons + handlers
-  layers-test.js          ← fragment: Layers API buttons + handlers (future)
+  layers-test.js          ← fragment: one "layers-op" message runs one reearth.layers call
   build-plugin.js         ← build script: combines all fragments
   reearth-api-test.js     ← GENERATED — do not edit directly
   reearth.yml             ← single extension: reearth-api-test
@@ -72,7 +72,7 @@ Playwright runs --project=plugin-api
 │     afterAll:
 │       context.close()      ← widget stays; project stays
 │
-├── [plugin-api] layers.semantic.spec.ts  (future)
+├── [plugin-api] layers.semantic.spec.ts
 │     beforeAll: readSharedState() → navigate → wait for iframe
 │     tests: click layer buttons → assert layer state
 │     afterAll: context.close()
