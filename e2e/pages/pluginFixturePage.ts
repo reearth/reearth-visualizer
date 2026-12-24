@@ -159,10 +159,10 @@ export class PluginFixturePage {
    * Sends one call to the plugin and waits for its reply. The fixture plugin
    * listens for `{ action: "<kind>-op", id, op, args }` from its iframe and
    * answers with `{ action: "<kind>-op-result", id, value | error }`.
-   * Use it for the kinds camera, data, layers, timeline and viewer.
+   * Use it for the kinds camera, data, extension, layers, timeline and viewer.
    */
   async callPluginOp(
-    kind: "camera" | "data" | "layers" | "timeline" | "viewer",
+    kind: "camera" | "data" | "extension" | "layers" | "timeline" | "viewer",
     op: string,
     ...args: unknown[]
   ): Promise<PluginOpReply> {

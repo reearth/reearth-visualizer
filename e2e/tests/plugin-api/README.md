@@ -105,6 +105,7 @@ has a comment with the reason. See `layers.README.md` for the layers details.
 | `ui` | `ui.semantic.spec.ts` | `postMessage`, `resize` (width), `close`, `show`, `on("close")` | `show` option `extended` |
 | `modal` | `modal.semantic.spec.ts` | `show`, `postMessage`, `update`, `close`, `on("close")` | — |
 | `popup` | `popup.semantic.spec.ts` | `show`, `postMessage`, `update`, `close`, `on("close")` | — |
+| `extension` | `extension.semantic.spec.ts` | `list`, `widget`, `on("message")`, `on("message", { once })` | `off("message")` (fixme), `postMessage` and `on("extensionMessage")` (fixme), `block` |
 
 ### Known problems (`test.fixme`)
 
@@ -113,6 +114,8 @@ has a comment with the reason. See `layers.README.md` for the layers details.
 | `ui.resize changes the height` | Zushi adds a script that sends the content size to the host, and the host sets the iframe size from it. The height goes back to the content height after a resize. |
 | `ui.off`, `modal.off`, `popup.off` stop the close event | `off` does not remove the handler. The plugin sandbox seems to pass a new host function on each call, and the adapter removes handlers by identity. |
 | `ui.on("update")` | The Zushi adapter only handles the `close` event, so `update` is never called. |
+| `extension.off("message")` stops the handler | Same cause as `ui.off`: the message handlers are removed by object identity (`messageEvents.delete` in `useZushiPlugin.ts`), so the handler is not removed. |
+| `extension.postMessage` | Needs a second fixture widget. A post to the widget's own id gives no `extensionMessage` event. |
 
 ### Not done yet (TODO)
 
