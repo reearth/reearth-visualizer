@@ -89,6 +89,52 @@ Key points:
 
 ---
 
+## Coverage
+
+One spec per API. `fixme` tests describe a behavior that does not work yet; each
+has a comment with the reason. See `layers.README.md` for the layers details.
+
+| API | Spec | Covered | Not covered |
+|---|---|---|---|
+| `engine` | `engine.semantic.spec.ts` | `name`, `apiVersion` | — |
+| `data` | `data.semantic.spec.ts` | `setAsync`, `getAsync`, `keysAsync`, `deleteAsync`, `dropStoreAsync`, reload | — |
+| `camera` | `camera.semantic.spec.ts` | `setView`, `flyTo`, `flyToBoundingBox`, `lookAt`, `zoomIn`, `zoomOut`, `move`, `rotateRight`, `getGlobeIntersection`, `position`, `fov`, `aspectRatio`, `viewport`, `on/off("move")` | `orbit`, `rotateAround`, `moveOverTerrain`, `enableScreenSpaceCameraController`, `overrideScreenSpaceCameraController`, `enableForceHorizontalRoll` |
+| `timeline` | `timeline.semantic.spec.ts` | `setSpeed`, `setStepType`, `setRangeType`, `setTime`, `play`, `pause`, `tick`, property reads, `on/off("tick")`, `on("commit")` | — |
+| `viewer` | `viewer.semantic.spec.ts` | `env`, `viewport`, `interactionMode.override`, `property`, `overrideProperty`, `capture`, `tools.*` (7 of 11), `on/off("click")`, `on/off("resize")` | `open`, `reload`, `selectionMode` events, the other mouse events, `tools.getTerrainHeightAsync`, `getGeoidHeight`, `getCurrentLocationAsync`, `transformByOffsetOnScreen` |
+| `layers` | `layers.semantic.spec.ts` | see `layers.README.md` | see `layers.README.md` |
+| `ui` | `ui.semantic.spec.ts` | `postMessage`, `resize` (width), `close`, `show`, `on("close")` | `show` option `extended` |
+| `modal` | `modal.semantic.spec.ts` | `show`, `postMessage`, `update`, `close`, `on("close")` | — |
+| `popup` | `popup.semantic.spec.ts` | `show`, `postMessage`, `update`, `close`, `on("close")` | — |
+
+### Known problems (`test.fixme`)
+
+| Test | What happens |
+|---|---|
+| `ui.resize changes the height` | Zushi adds a script that sends the content size to the host, and the host sets the iframe size from it. The height goes back to the content height after a resize. |
+| `ui.off`, `modal.off`, `popup.off` stop the close event | `off` does not remove the handler. The plugin sandbox seems to pass a new host function on each call, and the adapter removes handlers by identity. |
+| `ui.on("update")` | The Zushi adapter only handles the `close` event, so `update` is never called. |
+
+### Not done yet (TODO)
+
+These three need extra work, so they are not in this suite yet:
+
+| API | Why it is harder |
+|---|---|
+| `sketch` | Needs drawing on the map with the mouse (`setTool`, `on("create")`, `on("update")`, `on("toolChange")`, `overrideOptions`). The interaction is hard to keep stable. Expect some `fixme`. |
+| `extension` | Needs a second extension instance (`list`, `block`, `widget`, `postMessage`, `on("message")`), so `reearth.yml` changes. It may also need a story block or an infobox block. |
+| `spatialId` | Needs picking a space on the map (`pickSpace`, `exitPickSpace`, `on("spacePick")`), and the pick depends on the render timing. |
+
+### Tips when you write event tests
+
+- Asking the plugin for its events in a loop right after something happens in
+  the map (a camera flight, a window resize) can return nothing. Wait for the
+  result on the host page first (for example the camera position or the viewer
+  width), then read the plugin's events once.
+- Subscribing can call the handler once at once (for example the first
+  `timeline` `tick`). Clear the events after subscribing.
+- Always unsubscribe and clear the events in `afterEach`, so a test does not see
+  the events of the one before.
+
 ## Semantic vs Visual Tests
 
 Each API has two spec files. They test different things and run in different environments.

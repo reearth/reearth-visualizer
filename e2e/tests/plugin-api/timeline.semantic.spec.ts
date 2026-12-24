@@ -53,6 +53,28 @@ test.describe("Timeline Plugin API — semantic (webkit)", () => {
   const clickButton = (name: string) =>
     pluginFixture.iframe.getByRole("button", { name }).click();
 
+  type PluginTimeline = {
+    startTime: string | null;
+    stopTime: string | null;
+    currentTime: string | null;
+    isPlaying?: boolean;
+    speed?: number;
+    stepType?: string;
+    rangeType?: string;
+  };
+  type PluginEvent = { type: string; arg: unknown };
+
+  // Sends one timeline read or event call to the plugin and waits for its reply.
+  const callTimeline = async (op: string, ...args: unknown[]) => {
+    const reply = await pluginFixture.callPluginOp("timeline", op, ...args);
+    expect(reply.error, `${op} failed`).toBeUndefined();
+    return reply.value;
+  };
+  const pluginEvents = async (type: string) =>
+    ((await callTimeline("events")) as PluginEvent[]).filter(
+      (e) => e.type === type
+    );
+
   // Reads the timeline as the host page sees it. Dates become epoch ms so they
   // survive serialization out of page.evaluate.
   const readTimeline = () =>
@@ -109,6 +131,13 @@ test.describe("Timeline Plugin API — semantic (webkit)", () => {
     // Keep the clock from running into the next test.
     await clickButton("Timeline Pause");
     await expect.poll(async () => (await readTimeline()).isPlaying).toBe(false);
+  });
+
+  test.afterEach(async () => {
+    // Unsubscribe and forget the events, so one test does not see the other's.
+    await callTimeline("unsubscribe", "tick");
+    await callTimeline("unsubscribe", "commit");
+    await callTimeline("clear-events");
   });
 
   test("plugin widget iframe is mounted and timeline buttons are reachable", async () => {
@@ -195,5 +224,114 @@ test.describe("Timeline Plugin API — semantic (webkit)", () => {
 
     await clickButton("Timeline Pause");
     await expect.poll(async () => (await readTimeline()).isPlaying).toBe(false);
+  });
+  test("the plugin reads the same timeline state as the host", async () => {
+    test.info().annotations.push({
+      type: "story",
+      description: "PLUGIN-TIM-006"
+    });
+
+    await clickButton("Timeline Speed 10x");
+    await clickButton("Timeline Step Fixed");
+    await clickButton("Timeline Range Bounced");
+    await clickButton("Timeline Set Time");
+    await expect.poll(async () => (await readTimeline()).speed).toBe(10);
+
+    await expect
+      .poll(async () => (await callTimeline("read")) as PluginTimeline)
+      .toMatchObject({
+        startTime: "2024-01-01T00:00:00.000Z",
+        stopTime: "2024-01-02T00:00:00.000Z",
+        currentTime: "2024-01-01T06:00:00.000Z",
+        isPlaying: false,
+        speed: 10,
+        stepType: "fixed",
+        rangeType: "bounced"
+      });
+  });
+
+  test("timeline.tick returns the current time", async () => {
+    test.info().annotations.push({
+      type: "story",
+      description: "PLUGIN-TIM-007"
+    });
+
+    await clickButton("Timeline Set Time");
+    await expect
+      .poll(async () => (await readTimeline()).currentTime)
+      .toBe(Date.parse("2024-01-01T06:00:00Z"));
+
+    expect(await callTimeline("tick")).toBe("2024-01-01T06:00:00.000Z");
+  });
+
+  test("timeline.on tick is called with the time while the timeline plays", async () => {
+    test.info().annotations.push({
+      type: "story",
+      description: "PLUGIN-TIM-008"
+    });
+
+    await clickButton("Timeline Set Time");
+    await callTimeline("subscribe", "tick");
+    await clickButton("Timeline Play");
+
+    await expect
+      .poll(async () => (await pluginEvents("tick")).length)
+      .toBeGreaterThan(1);
+    const [first] = await pluginEvents("tick");
+    expect(Number.isNaN(Date.parse(first.arg as string))).toBe(false);
+  });
+
+  test("timeline.on tick with once is called one time", async () => {
+    test.info().annotations.push({
+      type: "story",
+      description: "PLUGIN-TIM-009"
+    });
+
+    await clickButton("Timeline Set Time");
+    await callTimeline("subscribe", "tick", "once");
+    await clickButton("Timeline Play");
+    await expect.poll(async () => (await pluginEvents("tick")).length).toBe(1);
+
+    // The clock keeps running; the plugin must not get a second call.
+    const before = (await readTimeline()).currentTime;
+    await expect
+      .poll(async () => (await readTimeline()).currentTime)
+      .toBeGreaterThan(before ?? 0);
+    expect(await pluginEvents("tick")).toHaveLength(1);
+  });
+
+  test("timeline.off stops the tick event", async () => {
+    test.info().annotations.push({
+      type: "story",
+      description: "PLUGIN-TIM-010"
+    });
+
+    await clickButton("Timeline Set Time");
+    await callTimeline("subscribe", "tick");
+    await callTimeline("unsubscribe", "tick");
+    // Subscribing can call the handler once right away. Only calls after
+    // unsubscribing count.
+    await callTimeline("clear-events");
+    await clickButton("Timeline Play");
+
+    const before = (await readTimeline()).currentTime;
+    await expect
+      .poll(async () => (await readTimeline()).currentTime)
+      .toBeGreaterThan(before ?? 0);
+    expect(await pluginEvents("tick")).toHaveLength(0);
+  });
+
+  test("timeline.on commit is called when the plugin sets the time", async () => {
+    test.info().annotations.push({
+      type: "story",
+      description: "PLUGIN-TIM-011"
+    });
+
+    await callTimeline("subscribe", "commit");
+    await clickButton("Timeline Set Time");
+
+    await expect
+      .poll(async () => (await pluginEvents("commit")).length)
+      .toBeGreaterThan(0);
   });
 });

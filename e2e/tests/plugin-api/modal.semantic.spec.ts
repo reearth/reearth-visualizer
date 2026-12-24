@@ -57,6 +57,17 @@ test.describe("Modal Plugin API — semantic (webkit)", () => {
     await expect(pluginFixture.modalFrameElement).toBeHidden();
   };
 
+  const probeCount = () => pluginFixture.modalProbeCount();
+  // Opens and closes the modal once, and waits until the plugin has got the
+  // close event of the fixture (so every close handler has run).
+  const openModalAndClose = async () => {
+    await showModal();
+    await expect(modalInner()).toBeVisible();
+    await clickPlugin("Modal Close");
+    await expectModalClosed();
+    await expect.poll(() => pluginFixture.modalClosedCount()).toBe(openedCount);
+  };
+
   test.beforeAll(async ({ browser }) => {
     context = await createIAPContext(browser, REEARTH_WEB_E2E_BASEURL ?? "", {
       storageState: STORAGE_STATE
@@ -95,12 +106,8 @@ test.describe("Modal Plugin API — semantic (webkit)", () => {
       description: "PLUGIN-MOD-000"
     });
 
-    await expect(
-      pluginFixture.iframe.getByRole("button", { name: "Modal Show" })
-    ).toBeVisible();
-    await expect(
-      pluginFixture.iframe.getByRole("button", { name: "Modal Close" })
-    ).toBeVisible();
+    await expect(pluginFixture.widgetButton("Modal Show")).toBeVisible();
+    await expect(pluginFixture.widgetButton("Modal Close")).toBeVisible();
   });
 
   test("modal.show renders the HTML in the modal surface", async () => {
@@ -202,5 +209,45 @@ test.describe("Modal Plugin API — semantic (webkit)", () => {
     await pluginFixture.clickModalBackground();
 
     await expectModalClosed();
+  });
+  test("modal.on close without once is called on every close", async () => {
+    test.info().annotations.push({
+      type: "story",
+      description: "PLUGIN-MOD-007"
+    });
+
+    const before = await probeCount();
+    await clickPlugin("Modal Probe On");
+
+    try {
+      await openModalAndClose();
+      await openModalAndClose();
+
+      await expect.poll(probeCount).toBe(before + 2);
+      await clickPlugin("Modal Probe Off");
+    } finally {
+      await clickPlugin("Modal Probe Mute");
+    }
+  });
+
+  // The plugin sandbox seems to pass a new host function on each call, and the
+  // adapter removes handlers by identity, so off does not remove the handler.
+  test.fixme("modal.off stops the close event", async () => {
+    test.info().annotations.push({
+      type: "story",
+      description: "PLUGIN-MOD-008"
+    });
+
+    const before = await probeCount();
+    await clickPlugin("Modal Probe On");
+    await clickPlugin("Modal Probe Off");
+
+    try {
+      await openModalAndClose();
+
+      expect(await probeCount()).toBe(before);
+    } finally {
+      await clickPlugin("Modal Probe Mute");
+    }
   });
 });
