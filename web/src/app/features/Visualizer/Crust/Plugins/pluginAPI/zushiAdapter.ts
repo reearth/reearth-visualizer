@@ -66,6 +66,7 @@ import type { PluginPopupInfo } from "../Plugin/PopupContainer";
 import type { Context } from "../types";
 import { copyWithOverrides } from "../utils/copyWithOverrides";
 import type { Events } from "../utils/events";
+import { getFunctionFingerprintString } from "../utils/fingerprint";
 
 import type { CommonReearth } from "./commonReearth";
 import { exposedReearth } from "./exposedReearth";
@@ -202,8 +203,8 @@ type MessageHandlers = {
  * Provides on/off/once semantics for close events
  */
 type CloseEventManager = {
-  handlers: Set<() => void>;
-  onceHandlers: Set<() => void>;
+  handlers: Map<() => void, string>;
+  onceHandlers: Map<() => void, string>;
   trigger: () => void;
   on: (callback: () => void, once?: boolean) => void;
   off: (callback: () => void) => void;
@@ -218,16 +219,23 @@ type CloseEventManager = {
  * PROBLEM: Zushi's surface API doesn't provide built-in event management. We need
  * to implement our own event system to support the on/off/once pattern.
  *
- * SOLUTION: Manually manage two Sets of handlers:
+ * SOLUTION: Manually manage two Maps of handlers (handler -> fingerprint):
  * - handlers: Regular listeners (persist until explicitly removed)
  * - onceHandlers: One-time listeners (automatically removed after firing)
  *
  * HOW:
- * 1. Store handlers in Sets (efficient add/remove)
+ * 1. Store handlers in Maps (efficient add/remove)
  * 2. trigger() executes all handlers when surface closes
- * 3. on() adds handlers (to appropriate Set based on once flag)
- * 4. off() removes handlers from both Sets
+ * 3. on() adds handlers (to appropriate Map based on once flag)
+ * 4. off() removes handlers from both Maps
  * 5. onceHandlers are cleared after trigger()
+ *
+ * off() first matches by identity. If nothing matches, it falls back to the
+ * function fingerprint, because the plugin sandbox can give the host a new
+ * function object on each call. The fingerprint of a function that comes from
+ * the sandbox may not include its body (name and length can be all that differ),
+ * so the fallback removes a handler only when exactly one registered handler
+ * has that fingerprint.
  *
  * This pattern is used for:
  * - UI surface close events (reearth.ui.on("close", ...))
@@ -235,15 +243,42 @@ type CloseEventManager = {
  * - Popup surface close events (reearth.popup.on("close", ...))
  */
 function createCloseEventManager(surfaceName: string): CloseEventManager {
-  const handlers = new Set<() => void>();
-  const onceHandlers = new Set<() => void>();
+  const handlers = new Map<() => void, string>();
+  const onceHandlers = new Map<() => void, string>();
+
+  // Remove the callback by identity from both maps. Returns true if it was found.
+  const deleteByIdentity = (callback: () => void) => {
+    const fromHandlers = handlers.delete(callback);
+    const fromOnce = onceHandlers.delete(callback);
+    return fromHandlers || fromOnce;
+  };
+
+  // The sandbox may hand the host a different object for the same plugin
+  // function. Remove a handler only when exactly one registered handler has
+  // the same fingerprint. If several share it, we cannot tell which one the
+  // plugin meant, so we remove none.
+  const deleteByFingerprint = (callback: () => void) => {
+    const fingerprint = getFunctionFingerprintString(callback);
+    const matches: [Map<() => void, string>, () => void][] = [];
+    for (const registered of [handlers, onceHandlers]) {
+      for (const [handler, handlerFingerprint] of registered) {
+        if (handlerFingerprint === fingerprint) {
+          matches.push([registered, handler]);
+        }
+      }
+    }
+    if (matches.length === 1) {
+      const [registered, handler] = matches[0];
+      registered.delete(handler);
+    }
+  };
 
   return {
     handlers,
     onceHandlers,
     trigger() {
       // Execute regular handlers
-      handlers.forEach((handler) => {
+      handlers.forEach((_fingerprint, handler) => {
         try {
           handler();
         } catch (err) {
@@ -254,7 +289,7 @@ function createCloseEventManager(surfaceName: string): CloseEventManager {
         }
       });
       // Execute once handlers and clear them
-      onceHandlers.forEach((handler) => {
+      onceHandlers.forEach((_fingerprint, handler) => {
         try {
           handler();
         } catch (err) {
@@ -267,15 +302,16 @@ function createCloseEventManager(surfaceName: string): CloseEventManager {
       onceHandlers.clear();
     },
     on(callback: () => void, once = false) {
+      const fingerprint = getFunctionFingerprintString(callback);
       if (once) {
-        onceHandlers.add(callback);
+        onceHandlers.set(callback, fingerprint);
       } else {
-        handlers.add(callback);
+        handlers.set(callback, fingerprint);
       }
     },
     off(callback: () => void) {
-      handlers.delete(callback);
-      onceHandlers.delete(callback);
+      if (deleteByIdentity(callback)) return;
+      deleteByFingerprint(callback);
     }
   };
 }
