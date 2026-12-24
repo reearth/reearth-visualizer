@@ -230,10 +230,12 @@ type CloseEventManager = {
  * 4. off() removes handlers from both Maps
  * 5. onceHandlers are cleared after trigger()
  *
- * off() also matches by function fingerprint. The plugin sandbox can give the
- * host a new function object on each call, so the function passed to off() is
- * often not the same object that was passed to on(). utils/events.ts handles
- * this the same way.
+ * off() first matches by identity. If nothing matches, it falls back to the
+ * function fingerprint, because the plugin sandbox can give the host a new
+ * function object on each call. The fingerprint of a function that comes from
+ * the sandbox may not include its body (name and length can be all that differ),
+ * so the fallback removes a handler only when exactly one registered handler
+ * has that fingerprint.
  *
  * This pattern is used for:
  * - UI surface close events (reearth.ui.on("close", ...))
@@ -244,17 +246,30 @@ function createCloseEventManager(surfaceName: string): CloseEventManager {
   const handlers = new Map<() => void, string>();
   const onceHandlers = new Map<() => void, string>();
 
-  const deleteHandler = (
-    registered: Map<() => void, string>,
-    callback: () => void
-  ) => {
-    if (registered.delete(callback)) return;
+  // Remove the callback by identity from both maps. Returns true if it was found.
+  const deleteByIdentity = (callback: () => void) => {
+    const fromHandlers = handlers.delete(callback);
+    const fromOnce = onceHandlers.delete(callback);
+    return fromHandlers || fromOnce;
+  };
+
+  // The sandbox may hand the host a different object for the same plugin
+  // function. Remove a handler only when exactly one registered handler has
+  // the same fingerprint. If several share it, we cannot tell which one the
+  // plugin meant, so we remove none.
+  const deleteByFingerprint = (callback: () => void) => {
     const fingerprint = getFunctionFingerprintString(callback);
-    for (const [handler, handlerFingerprint] of registered) {
-      if (handlerFingerprint === fingerprint) {
-        registered.delete(handler);
-        return;
+    const matches: [Map<() => void, string>, () => void][] = [];
+    for (const registered of [handlers, onceHandlers]) {
+      for (const [handler, handlerFingerprint] of registered) {
+        if (handlerFingerprint === fingerprint) {
+          matches.push([registered, handler]);
+        }
       }
+    }
+    if (matches.length === 1) {
+      const [registered, handler] = matches[0];
+      registered.delete(handler);
     }
   };
 
@@ -295,8 +310,8 @@ function createCloseEventManager(surfaceName: string): CloseEventManager {
       }
     },
     off(callback: () => void) {
-      deleteHandler(handlers, callback);
-      deleteHandler(onceHandlers, callback);
+      if (deleteByIdentity(callback)) return;
+      deleteByFingerprint(callback);
     }
   };
 }

@@ -1318,6 +1318,33 @@ describe("zushiAdapter", () => {
         expect(calls).toEqual([]);
       });
 
+      test("off removes nothing when several handlers share the fingerprint", () => {
+        const surface = open();
+        const calls: string[] = [];
+
+        surface.on("close", makeHandler(calls));
+        surface.on("close", makeHandler(calls));
+        surface.off("close", makeHandler(calls));
+        surface.close();
+
+        expect(calls).toEqual(["closed", "closed"]);
+      });
+
+      test("off by identity removes only that handler, not a same-source once handler", () => {
+        const surface = open();
+        const regularCalls: string[] = [];
+        const onceCalls: string[] = [];
+        const regular = makeHandler(regularCalls);
+
+        surface.on("close", regular);
+        surface.on("close", makeHandler(onceCalls), { once: true });
+        surface.off("close", regular);
+        surface.close();
+
+        expect(regularCalls).toEqual([]);
+        expect(onceCalls).toEqual(["closed"]);
+      });
+
       test("off with a different function keeps the handler", () => {
         const surface = open();
         const calls: string[] = [];
