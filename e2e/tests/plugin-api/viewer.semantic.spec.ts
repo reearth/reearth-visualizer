@@ -482,8 +482,10 @@ test.describe("Viewer Plugin API — semantic (webkit)", () => {
       });
       await expect.poll(hostWidth).toBeLessThan(before);
       const shrunk = await hostWidth();
+      await expect
+        .poll(async () => (await pluginEvents("resize")).length)
+        .toBeGreaterThan(0);
       const events = await pluginEvents("resize");
-      expect(events.length).toBeGreaterThan(0);
       expect(events[events.length - 1].arg).toMatchObject({
         width: await hostWidth()
       });
