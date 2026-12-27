@@ -447,7 +447,7 @@ export const DEFAULT_LAYERS_PLUGIN_PLAYGROUND: Layer[] = [
                 "Yunotsu, Iwami Ginzan Kaidō Yunotsu-Okidomaridō, Site of Daikansho, Okidomari, Ginzan Sakunouchi, Site of Yataki-jō, Ōmori Ginzan, Miya-no-mae, Iwami Ginzan Kaidō Tomogauradō, Site of Yahazu-jō, Site of Iwami-jō, Kumagaika residence, Rakan-ji Gohyakurakan, Tomogaura",
               title: "Iwami Ginzan Silver Mine and its Cultural Landscape",
               type: "Cultural",
-              year: "2010"
+              year: "2007"
             },
             type: "Feature"
           },
