@@ -41,7 +41,7 @@
     "ts-jest": "29.4.6"
   },
   "dependencies": {
-    "@faker-js/faker": "10.4.0",
+    "@faker-js/faker": "10.5.0",
     "allure-playwright": "3.4.1",
     "google-auth-library": "10.6.2",
     "playwright-cli": "0.262.0"
